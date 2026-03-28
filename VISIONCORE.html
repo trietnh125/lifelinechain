@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionCore v10.7 | Hệ Thống Chỉ Huy Cứu Trợ Toàn Diện</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --p-color: #0ea5e9; --p-glow: rgba(14,165,233,0.35); --s-color: #6366f1; --accent: #22d3ee;
+            --danger: #f43f5e; --success: #10b981; --warning: #f59e0b; --bg-deep: #020617;
+            --bg-side: #070a13; --bg-card: rgba(15,23,42,0.8); --text-h: #f8fafc; --text-p: #94a3b8;
+            --border: rgba(255,255,255,0.06); --radius-xl: 24px; --radius-lg: 16px; --radius-md: 10px;
+            --font-mono: 'JetBrains Mono', monospace; --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; outline:none; }
+        body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg-deep); color:var(--text-h); height:100vh; overflow:hidden; display:flex; }
+        ::-webkit-scrollbar { width:5px; height:5px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:var(--border); border-radius:10px; }
+        ::-webkit-scrollbar-thumb:hover { background:var(--p-color); }
+        /* LOGIN SCREEN */
+        #login-screen { position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg-deep); display:flex; align-items:center; justify-content:center; z-index:999999; }
+        .login-box { background:var(--bg-card); border-radius:var(--radius-xl); padding:50px 40px; width:420px; border:1px solid var(--border); box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.5); }
+        .login-box h1 { font-size:2.2rem; font-weight:800; text-align:center; margin-bottom:10px; }
+        .login-box p { text-align:center; color:var(--text-p); margin-bottom:30px; }
+        .form-group { margin-bottom:20px; }
+        .form-group label { display:block; font-size:0.85rem; color:var(--text-p); margin-bottom:8px; }
+        .form-control { width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); padding:14px 20px; border-radius:var(--radius-md); color:white; }
+        .btn-auth { background:var(--p-color); color:white; border:none; padding:16px; border-radius:var(--radius-md); font-weight:700; width:100%; margin-top:10px; cursor:pointer; transition:var(--transition); }
+        .btn-auth:hover { box-shadow:0 0 20px var(--p-glow); }
+        .switch-link { text-align:center; margin-top:20px; color:var(--accent); cursor:pointer; font-size:0.95rem; }
+        .sidebar { width:280px; background:var(--bg-side); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:35px 20px; z-index:1000; }
+        .brand { display:flex; align-items:center; gap:15px; margin-bottom:45px; padding-left:10px; }
+        .brand-icon { width:45px; height:45px; background:linear-gradient(135deg,var(--p-color),var(--s-color)); border-radius:14px; display:grid; place-items:center; box-shadow:0 8px 20px var(--p-glow); }
+        .nav-group { flex:1; }
+        .nav-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-p); margin:25px 0 15px 10px; font-weight:800; }
+        .nav-item { display:flex; align-items:center; gap:14px; padding:14px 18px; color:var(--text-p); text-decoration:none; border-radius:var(--radius-md); transition:var(--transition); margin-bottom:5px; font-weight:500; font-size:0.95rem; }
+        .nav-item:hover, .nav-item.active { background:rgba(14,165,233,0.08); color:var(--p-color); }
+        .nav-item.active { box-shadow:inset 4px 0 0 var(--p-color); }
+        .top-bar { height:80px; display:flex; justify-content:space-between; align-items:center; padding:0 40px; border-bottom:1px solid var(--border); background:rgba(2,6,23,0.5); backdrop-filter:blur(10px); }
+        .search-container { position:relative; width:400px; }
+        .search-container input { width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--border); padding:12px 20px 12px 45px; border-radius:30px; color:white; transition:var(--transition); }
+        .search-container i { position:absolute; left:18px; top:50%; transform:translateY(-50%); color:var(--text-p); }
+        .sys-metrics { display:flex; gap:30px; align-items:center; }
+        .metric-unit { text-align:right; }
+        .metric-label { font-size:0.65rem; color:var(--text-p); text-transform:uppercase; }
+        .metric-value { font-family:var(--font-mono); color:var(--accent); font-weight:700; }
+        .chat-btn, .notification-bell { background:linear-gradient(135deg,var(--p-color),var(--accent)); color:white; border:none; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; box-shadow:0 0 25px var(--p-glow); cursor:pointer; transition:var(--transition); margin-left:15px; position:relative; }
+        .notification-bell .badge { position:absolute; top:-6px; right:-6px; background:var(--danger); color:white; font-size:0.65rem; padding:2px 6px; border-radius:50%; font-weight:700; }
+        .content-engine { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+        .scroll-area { flex:1; padding:30px 40px; overflow-y:auto; }
+        .tab-content { display:none; animation:fadeIn 0.4s ease; }
+        .tab-content.active { display:block; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        .grid-master { display:grid; grid-template-columns:repeat(12,1fr); gap:25px; }
+        .glass-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-xl); padding:25px; backdrop-filter:blur(15px); }
+        .map-box { grid-column:span 8; height:500px; padding:0; overflow:hidden; border:1px solid var(--border); }
+        #map, #transport-map, #partners-map { height:100%; width:100%; }
+        .transport-map-container { grid-column:span 12; margin-top:30px; }
+        .transport-map-container #transport-map { height:680px !important; border-radius:20px; }
+        .drone-panel { grid-column:span 4; display:flex; flex-direction:column; gap:15px; }
+        .drone-card { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:var(--radius-lg); padding:18px; display:flex; justify-content:space-between; align-items:center; }
+        .battery-bar { width:40px; height:18px; border:1px solid var(--text-p); border-radius:3px; padding:2px; position:relative; }
+        .battery-fill { height:100%; background:var(--success); border-radius:1px; }
+        .sos-feed-col { grid-column:span 4; max-height:800px; display:flex; flex-direction:column; }
+        .sos-form-card { margin-bottom:25px; }
+        .form-group { margin-bottom:15px; }
+        .form-label { font-size:0.8rem; color:var(--text-p); margin-bottom:8px; display:block; }
+        .form-control { width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border); padding:12px; border-radius:var(--radius-md); color:white; font-family:inherit; }
+        .form-control:focus { border-color:var(--p-color); }
+        .sos-list { flex:1; overflow-y:auto; padding-right:10px; }
+        .sos-item { background:rgba(255,255,255,0.02); border-left:4px solid var(--p-color); padding:20px; border-radius:var(--radius-lg); margin-bottom:15px; transition:var(--transition); }
+        .sos-item.urgent { border-left-color:var(--danger); background:rgba(244,63,94,0.05); }
+        .sos-item:hover { transform:translateX(5px); background:rgba(255,255,255,0.05); }
+        .inventory-container, .orders-container { grid-column:span 12; }
+        .table-wrap { width:100%; border-collapse:collapse; margin-top:20px; }
+        .table-wrap th { text-align:left; padding:18px; color:var(--text-p); border-bottom:1px solid var(--border); font-size:0.8rem; text-transform:uppercase; }
+        .table-wrap td { padding:18px; border-bottom:1px solid var(--border); font-size:0.95rem; }
+        .qty-box { display:flex; align-items:center; gap:15px; background:rgba(0,0,0,0.2); width:fit-content; padding:5px 15px; border-radius:8px; border:1px solid var(--border); }
+        .qty-btn { background:none; border:none; color:var(--p-color); cursor:pointer; font-size:1.2rem; font-weight:800; }
+        .transport-grid { grid-column:span 12; display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+        .v-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:25px; text-align:center; transition:var(--transition); }
+        .v-card:hover { border-color:var(--p-color); transform:translateY(-5px); }
+        .v-icon-box { width:70px; height:70px; background:rgba(14,165,233,0.1); color:var(--p-color); border-radius:20px; display:grid; place-items:center; margin:0 auto 20px; font-size:1.8rem; }
+        .user-hero { grid-column:span 12; background:linear-gradient(to right,rgba(99,102,241,0.15),rgba(14,165,233,0.15)); border-radius:var(--radius-xl); padding:40px; display:flex; align-items:center; gap:40px; border:1px solid var(--border); }
+        .avatar-lg { width:140px; height:140px; border-radius:40px; border:5px solid var(--bg-deep); box-shadow:0 0 0 3px var(--p-color); cursor:pointer; }
+        .badge-list { display:flex; gap:10px; margin-top:15px; flex-wrap:wrap; }
+        .v-badge { padding:6px 14px; border-radius:30px; font-size:0.75rem; font-weight:700; background:rgba(255,255,255,0.05); cursor:pointer; }
+        .btn-prime { background:var(--p-color); color:white; border:none; padding:14px 28px; border-radius:var(--radius-md); font-weight:700; cursor:pointer; transition:var(--transition); display:flex; align-items:center; gap:10px; justify-content:center; }
+        .btn-prime:hover { box-shadow:0 0 20px var(--p-glow); filter:brightness(1.1); }
+        .status-done { background:var(--success); color:white; padding:4px 14px; border-radius:30px; font-size:0.75rem; font-weight:700; }
+        .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:8px; }
+        .bg-online { background:var(--success); box-shadow:0 0 8px var(--success); }
+        .bg-busy { background:var(--warning); box-shadow:0 0 8px var(--warning); }
+        .bg-moving { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(2,6,23,0.9); z-index:99999; align-items:center; justify-content:center; }
+        .modal-content { background:var(--bg-card); border-radius:var(--radius-xl); width:520px; max-width:94%; padding:30px; border:1px solid var(--border); box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.5); }
+        #chat-modal, #volunteer-chat-modal { position:fixed; bottom:30px; width:420px; height:580px; background:var(--bg-card); border-radius:var(--radius-xl); box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.4); border:1px solid var(--border); display:none; flex-direction:column; z-index:99999; overflow:hidden; }
+        #volunteer-chat-modal { right:470px; }
+        .chat-header { padding:18px 25px; background:rgba(14,165,233,0.1); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+        .chat-body { flex:1; padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+        .chat-message { max-width:80%; padding:12px 18px; border-radius:18px; font-size:0.95rem; line-height:1.4; }
+        .chat-user { align-self:flex-end; background:var(--p-color); color:white; border-bottom-right-radius:4px; }
+        .chat-ai { align-self:flex-start; background:rgba(255,255,255,0.08); color:var(--text-h); border-bottom-left-radius:4px; }
+        .chat-footer { padding:15px; border-top:1px solid var(--border); display:flex; gap:10px; }
+        .chat-input { flex:1; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:9999px; padding:14px 24px; color:white; }
+        .chat-send { background:var(--p-color); color:white; border:none; width:50px; height:50px; border-radius:50%; display:grid; place-items:center; }
+        .toast { position:fixed; bottom:30px; left:30px; background:var(--success); color:white; padding:14px 24px; border-radius:9999px; box-shadow:0 10px 30px -10px #000; z-index:999999; animation:toastIn 0.3s ease; }
+        @keyframes toastIn { from { transform:translateY(20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+        .qr-box { background:white; padding:15px; border-radius:20px; box-shadow:0 10px 30px rgba(14,165,233,0.3); }
+        .fund-balance { font-size:3.2rem; font-weight:800; font-family:var(--font-mono); color:var(--success); }
+        .partner-card { background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; text-align:center; transition:var(--transition); cursor:pointer; }
+        .partner-card:hover { transform:translateY(-4px); border-color:var(--accent); }
+        .partner-logo { font-size:3rem; margin-bottom:12px; }
+        .contact-card { display:flex; gap:15px; align-items:center; background:rgba(255,255,255,0.05); padding:18px; border-radius:var(--radius-lg); margin-bottom:15px; }
+        .order-qr { width:110px; height:110px; border:3px solid var(--accent); border-radius:12px; cursor:pointer; }
+        .branch-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; }
+        .image-gallery {
+            margin-top:40px; background:var(--bg-card); border-radius:var(--radius-xl); border:1px solid var(--border);
+            padding:30px; overflow:hidden;
+        }
+        .gallery-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+        .gallery-grid {
+            display:flex; gap:20px; overflow-x:auto; padding-bottom:15px; scrollbar-width:none;
+        }
+        .gallery-grid::-webkit-scrollbar { display:none; }
+        .gallery-item {
+            flex:0 0 320px; position:relative; border-radius:18px; overflow:hidden; box-shadow:0 10px 25px rgba(14,165,233,0.3);
+            transition:var(--transition);
+        }
+        .gallery-item:hover { transform:scale(1.04); }
+        .gallery-item img { width:100%; height:220px; object-fit:cover; }
+        .gallery-caption {
+            position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent,rgba(0,0,0,0.85));
+            color:white; padding:15px 18px; font-size:0.9rem; font-weight:600;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <div style="text-align:center;margin-bottom:30px;">
+                <div class="brand-icon" style="margin:0 auto 15px;width:70px;height:70px;font-size:2rem;"><i class="fas fa-satellite-dish"></i></div>
+                <h1>LIFELINE CHAIN</h1>
+                <p style="font-size:1.1rem;color:var(--accent);">SUPREME COMMAND v10.7</p>
+            </div>
+            <div id="login-form">
+                <h3 style="margin-bottom:20px;text-align:center;">Đăng nhập</h3>
+                <div class="form-group"><label>Tên đăng nhập</label><input id="login-username" class="form-control" placeholder="commander" value="commander"></div>
+                <div class="form-group"><label>Mật khẩu</label><input id="login-password" type="password" class="form-control" placeholder="••••••" value="123456"></div>
+                <button onclick="login()" class="btn-auth"><i class="fas fa-sign-in-alt"></i> ĐĂNG NHẬP</button>
+                <div class="switch-link" onclick="showSignup()">Chưa có tài khoản? Đăng ký ngay</div>
+            </div>
+            <div id="signup-form" style="display:none;">
+                <h3 style="margin-bottom:20px;text-align:center;">Đăng ký tài khoản mới</h3>
+                <div class="form-group"><label>Họ và tên</label><input id="signup-name" class="form-control"></div>
+                <div class="form-group"><label>Tên đăng nhập</label><input id="signup-username" class="form-control"></div>
+                <div class="form-group"><label>Mật khẩu</label><input id="signup-password" type="password" class="form-control"></div>
+                <button onclick="signup()" class="btn-auth"><i class="fas fa-user-plus"></i> TẠO TÀI KHOẢN</button>
+                <div class="switch-link" onclick="showLogin()">Đã có tài khoản? Đăng nhập</div>
+            </div>
+        </div>
+    </div>
+    <!-- MAIN APP -->
+    <div id="main-app" style="display:none;width:100%;height:100%;display:flex;">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fas fa-satellite-dish fa-lg"></i></div>
+                <div>
+                    <h2 style="font-weight:800;letter-spacing:-1px;font-size:1.4rem;">LIFELINE CHAIN</h2>
+                    <p style="font-size:0.65rem;color:var(--text-p);letter-spacing:1px;">SUPREME COMMAND v10.7</p>
+                </div>
+            </div>
+            <nav class="nav-group">
+                <p class="nav-label">Hoạt động chính</p>
+                <a href="#" class="nav-item active" onclick="switchTab('dashboard',this)"><i class="fas fa-th-large"></i> Dashboard Tổng lực</a>
+                <a href="#" class="nav-item" onclick="switchTab('volunteers',this)"><i class="fas fa-hands-helping"></i> Quản lý tình nguyện viên</a>
+                <a href="#" class="nav-item" onclick="switchTab('inventory',this)"><i class="fas fa-boxes"></i> Kho hàng &amp; Đơn hàng</a>
+                <a href="#" class="nav-item" onclick="switchTab('transport',this)"><i class="fas fa-truck-ramp-box"></i> Quản lý vận tải</a>
+                <a href="#" class="nav-item" onclick="switchTab('weather',this)"><i class="fas fa-cloud-sun-rain"></i> Thời tiết Quảng Trị</a>
+                <a href="#" class="nav-item" onclick="switchTab('risk',this)"><i class="fas fa-exclamation-triangle"></i> Độ nguy hiểm vùng dân cư</a>
+                <a href="#" class="nav-item" onclick="switchTab('donations',this)"><i class="fas fa-hand-holding-heart"></i> Đóng góp &amp; Quyên góp</a>
+                <a href="#" class="nav-item" onclick="switchTab('partners',this)"><i class="fas fa-handshake"></i> Đơn vị tài trợ &amp; Hợp tác</a>
+                <p class="nav-label">Cá nhân hóa</p>
+                <a href="#" class="nav-item" onclick="switchTab('user',this)"><i class="fas fa-user-shield"></i> Hồ sơ chuyên gia &amp; Liên hệ</a>
+                <a href="#" class="nav-item" onclick="switchTab('population',this)"><i class="fas fa-users"></i> Quản lý thông tin dân cư</a>
+                <a href="#" class="nav-item" onclick="switchTab('iot',this)"><i class="fas fa-microchip"></i> IoT &amp; Cảm biến thông minh</a>
+                <a href="#" class="nav-item" onclick="switchTab('reports',this)"><i class="fas fa-file-invoice"></i> Báo cáo &amp; Log</a>
+            </nav>
+            <div style="margin-top:auto;padding:20px;background:rgba(255,255,255,0.02);border-radius:15px;border:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:0.75rem;color:var(--text-p);">Hệ thống:</span>
+                    <span class="v-badge" style="color:var(--success);">ỔN ĐỊNH • LIVE</span>
+                </div>
+                <div style="height:4px;background:#222;border-radius:10px;margin-top:10px;">
+                    <div style="width:95%;height:100%;background:var(--p-color);border-radius:10px;"></div>
+                </div>
+            </div>
+        </aside>
+        <div class="content-engine">
+            <header class="top-bar">
+                <div class="search-container">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Tìm kiếm vận đơn, SOS, tình nguyện viên, đối tác..." onkeyup="if(event.key==='Enter') searchGlobal(this.value)">
+                </div>
+                <div class="sys-metrics">
+                    <div class="metric-unit"><p class="metric-label">Thời gian thực</p><p class="metric-value" id="clock">00:00:00</p></div>
+                    <div class="metric-unit"><p class="metric-label">Băng thông vệ tinh</p><p class="metric-value">982 Mbps</p></div>
+                    <div style="display:flex;align-items:center;gap:15px;border-left:1px solid var(--border);padding-left:30px;">
+                        <div style="text-align:right;">
+                            <p style="font-weight:700;font-size:0.9rem;" id="user-name-display">Nguyễn Văn Cứu Hộ</p>
+                            <p style="font-size:0.7rem;color:var(--success);">Chỉ huy trưởng</p>
+                        </div>
+                        <img src="https://i.pravatar.cc/150?u=commander" id="user-avatar-top" style="width:45px;height:45px;border-radius:12px;border:2px solid var(--p-color);cursor:pointer;" onclick="switchTab('user',document.querySelector('.nav-item[onclick*=\'user\']'))">
+                    </div>
+                    <div onclick="showNotifications()" class="notification-bell"><i class="fas fa-bell fa-xl"></i><span class="badge" id="notif-count">3</span></div>
+                    <div onclick="toggleChat()" class="chat-btn" title="AI Trợ lý / Nhắn tin"><i class="fas fa-comments fa-2xl"></i></div>
+                    <button onclick="logout()" class="btn-prime" style="margin-left:20px;padding:10px 20px;font-size:0.9rem;">Đăng xuất</button>
+                </div>
+            </header>
+            <div class="scroll-area">
+                <!-- DASHBOARD -->
+                <section id="dashboard" class="tab-content active">
+                    <div class="grid-master">
+                        <div class="glass-card map-box"><div id="map"></div></div>
+                        <div class="drone-panel">
+                            <h3 style="margin-bottom:5px;">Hạm đội Drone (Live)</h3>
+                            <p style="font-size:0.8rem;color:var(--text-p);margin-bottom:10px;">Đang hoạt động: 12 thiết bị</p>
+                            <div id="drone-list"></div>
+                            <div onclick="connectNewDevice()" class="glass-card" style="margin-top:auto;border-style:dashed;text-align:center;cursor:pointer;">
+                                <i class="fas fa-plus-circle fa-2x" style="color:var(--p-color);margin-bottom:10px;"></i>
+                                <p style="font-size:0.8rem;">Kết nối thiết bị mới</p>
+                            </div>
+                        </div>
+                        <div class="sos-feed-col">
+                            <div class="glass-card sos-form-card">
+                                <h4 style="margin-bottom:15px;"><i class="fas fa-exclamation-triangle" style="color:var(--danger);"></i> PHÁT LỆNH CỨU TRỢ</h4>
+                                <div class="form-group"><label class="form-label">Đối tượng / Khu vực</label><input type="text" id="sos-input-name" class="form-control" placeholder="Ví dụ: Cụm dân cư số 4"></div>
+                                <div class="form-group"><label class="form-label">Mức độ ưu tiên</label><select id="sos-input-priority" class="form-control"><option value="normal">Bình thường</option><option value="high">KHẨN CẤP</option></select></div>
+                                <div class="form-group"><label class="form-label">Yêu cầu cụ thể</label><textarea id="sos-input-msg" class="form-control" rows="2" placeholder="Cần nước sạch, mì tôm..."></textarea></div>
+                                <button class="btn-prime" style="width:100%;" onclick="addNewSOS()"><i class="fas fa-paper-plane"></i> GỬI LỆNH NGAY</button>
+                            </div>
+                            <div class="sos-list" id="sos-render-container"></div>
+                        </div>
+                        <div class="glass-card" style="grid-column:span 8;">
+                            <h4>Phân tích nhu cầu 24h qua (chi tiết)</h4>
+                            <div style="margin-top:20px;display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-p);margin-bottom:15px;">
+                                <div><span style="color:var(--p-color);">●</span> Thực phẩm</div>
+                                <div><span style="color:var(--s-color);">●</span> Nước sạch</div>
+                                <div><span style="color:var(--accent);">●</span> Y tế</div>
+                                <div><span style="color:var(--warning);">●</span> Áo phao</div>
+                                <div><span style="color:#a78bfa;">●</span> Thuốc men</div>
+                                <div><span style="color:#ec4899;">●</span> Thực phẩm khô</div>
+                                <div id="total-demand" style="font-family:var(--font-mono);font-weight:700;color:var(--accent);">Tổng: 0%</div>
+                            </div>
+                            <div style="height:200px;display:flex;align-items:flex-end;gap:20px;padding-bottom:20px;border-bottom:1px solid var(--border);" id="analysis-bars"></div>
+                        </div>
+                        <button onclick="simulateDisaster()" class="btn-prime" style="grid-column:span 12;margin-top:15px;">🔥 Mô phỏng thiên tai Quảng Trị</button>
+                    </div>
+                </section>
+                <!-- VOLUNTEERS -->
+                <section id="volunteers" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card inventory-container">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>Quản lý tình nguyện viên (Đã mở rộng: tuổi, giới tính, sẵn sàng, nhiệm vụ, kinh nghiệm)</h3>
+                                <button class="btn-prime" onclick="showAddVolunteerModal()">+ Thêm tình nguyện viên</button>
+                            </div>
+                            <table class="table-wrap">
+                                <thead>
+                                    <tr>
+                                        <th>Mã TNV</th>
+                                        <th>Họ và tên</th>
+                                        <th>Kỹ năng chính</th>
+                                        <th>Tuổi</th>
+                                        <th>Giới tính</th>
+                                        <th>Sẵn sàng</th>
+                                        <th>Nhiệm vụ hiện tại</th>
+                                        <th>Kinh nghiệm (năm)</th>
+                                        <th>Trạng thái</th>
+                                        <th>Liên hệ</th>
+                                        <th>Giờ tham gia</th>
+                                        <th>Nhắn tin</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="volunteers-render-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <!-- INVENTORY -->
+                <section id="inventory" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card inventory-container">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>📦 Kho hàng chiến lược</h3>
+                                <button class="btn-prime" onclick="showAddItemModal()">+ Thêm loại hàng</button>
+                            </div>
+                            <table class="table-wrap">
+                                <thead>
+                                    <tr>
+                                        <th>Mã hàng</th>
+                                        <th>Tên nhu yếu phẩm</th>
+                                        <th>Phân loại</th>
+                                        <th>Số lượng tồn</th>
+                                        <th>Trạng thái kho</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-render-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="glass-card orders-container" style="margin-top:30px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>📦 Đơn hàng (theo nhu cầu SOS)</h3>
+                                <button class="btn-prime" onclick="showAddOrderModal()">+ Tạo đơn hàng mới từ SOS</button>
+                            </div>
+                            <table class="table-wrap">
+                                <thead>
+                                    <tr>
+                                        <th>Mã đơn</th>
+                                        <th>Khu vực SOS</th>
+                                        <th>Nội dung đơn</th>
+                                        <th>Số lượng</th>
+                                        <th>Trạng thái</th>
+                                        <th>QR Xác nhận</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-render-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <!-- TRANSPORT -->
+                <section id="transport" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card" style="grid-column:span 12;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>Quản lý vận tải</h3>
+                                <button class="btn-prime" onclick="showAddVehicleModal()">+ Thêm phương tiện</button>
+                            </div>
+                            <div class="transport-grid" id="transport-render-grid"></div>
+                        </div>
+                        <div class="glass-card transport-map-container">
+                            <h3 style="margin-bottom:15px;">📍 Bản đồ quản lý vị trí phương tiện (Live Tracking - Địa hình)</h3>
+                            <div id="transport-map"></div>
+                        </div>
+                    </div>
+                </section>
+                <!-- WEATHER -->
+                <section id="weather" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card" style="grid-column:span 8;">
+                            <h3>Dữ liệu thời tiết Quảng Trị (Miền Trung) - Live</h3>
+                            <div style="display:flex;gap:40px;margin-top:25px;">
+                                <div style="text-align:center;flex:1;">
+                                    <i id="weather-icon" class="fas fa-cloud-showers-heavy" style="font-size:4rem;color:var(--accent);"></i>
+                                    <h1 id="weather-temp" style="font-size:3.5rem;font-weight:800;margin:10px 0 0;">31°C</h1>
+                                    <p id="weather-condition" style="font-size:1.1rem;color:var(--text-p);">Mưa lớn kéo dài - Nguy cơ lũ quét</p>
+                                    <p style="font-size:0.9rem;color:var(--warning);">Quảng Trị • Cảnh báo lũ đỏ</p>
+                                </div>
+                                <div style="flex:1;border-left:1px solid var(--border);padding-left:40px;">
+                                    <div class="form-group" style="display:flex;justify-content:space-between;"><span style="color:var(--text-p);">Độ ẩm</span><span id="weather-humidity" style="font-family:var(--font-mono);font-weight:700;">96%</span></div>
+                                    <div class="form-group" style="display:flex;justify-content:space-between;"><span style="color:var(--text-p);">Tốc độ gió</span><span id="weather-wind" style="font-family:var(--font-mono);font-weight:700;">32 km/h</span></div>
+                                    <div class="form-group" style="display:flex;justify-content:space-between;"><span style="color:var(--text-p);">Mực nước sông</span><span id="weather-river" style="font-family:var(--font-mono);font-weight:700;color:var(--danger);">+2.8m (nguy cơ ngập)</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card" style="grid-column:span 4;">
+                            <h3>AI Dự đoán nhu cầu 48h tới - Quảng Trị</h3>
+                            <div id="ai-prediction" style="margin-top:20px;"></div>
+                        </div>
+                        <div class="glass-card" style="grid-column:span 12;">
+                            <h4>Dự báo 6 giờ tới - Quảng Trị</h4>
+                            <div style="display:flex;gap:15px;margin-top:20px;" id="forecast-render"></div>
+                        </div>
+                    </div>
+                </section>
+                <!-- RISK -->
+                <section id="risk" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card inventory-container">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>Sắp xếp độ nguy hiểm vùng dân cư</h3>
+                                <span class="v-badge" style="background:var(--danger);color:white;">Cấp độ cao nhất: NGUY HIỂM</span>
+                            </div>
+                            <table class="table-wrap">
+                                <thead>
+                                    <tr>
+                                        <th>Vùng / Khu vực</th>
+                                        <th>Mức nguy hiểm</th>
+                                        <th>Thời gian cảnh báo</th>
+                                        <th>Dân số ảnh hưởng</th>
+                                        <th>Rủi ro sức khỏe</th>
+                                        <th>Nhóm dễ tổn thương</th>
+                                        <th>Hành động khẩn</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="risk-render-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <!-- DONATIONS -->
+                <section id="donations" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card" style="grid-column:span 12;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                                <h3>❤️ Đóng góp &amp; Quyên góp cộng đồng</h3>
+                                <button onclick="showAddDonationModal()" class="btn-prime">+ Ghi nhận đóng góp mới</button>
+                            </div>
+                            <div style="display:flex;gap:30px;margin-bottom:40px;">
+                                <div style="flex:1;text-align:center;">
+                                    <div class="qr-box">
+                                        <img id="qr-code-img" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&amp;data=MBBank%3A0123456789%3ANguyen%20Van%20Cuu%20Ho%20-%20Quyen%20gop%20cuu%20tro%20Quang%20Tri" alt="QR Quyên góp" style="width:260px;height:260px;border-radius:16px;">
+                                    </div>
+                                    <p style="margin-top:15px;font-size:1.1rem;font-weight:700;color:var(--p-color);">Quét QR để chuyển khoản ngay</p>
+                                    <small style="color:var(--text-p);">Hỗ trợ cứu trợ lũ lụt Quảng Trị</small>
+                                </div>
+                                <div style="flex:1;">
+                                    <h4 style="margin-bottom:15px;">Thông tin người nhận tiền</h4>
+                                    <div style="background:rgba(255,255,255,0.05);padding:20px;border-radius:16px;">
+                                        <p><strong>Nguyễn Văn Cứu Hộ</strong></p>
+                                        <p style="margin:8px 0;"><i class="fas fa-credit-card"></i> STK: <strong>0123456789</strong></p>
+                                        <p><i class="fas fa-bank"></i> MB Bank - Chi nhánh TP. Hồ Chí Minh</p>
+                                        <p style="margin-top:15px;font-size:0.85rem;color:var(--text-p);">Mọi khoản đóng góp đều được công khai và sử dụng đúng mục đích cứu trợ.</p>
+                                    </div>
+                                </div>
+                                <div style="flex:1;text-align:center;background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(16,185,129,0.05));border-radius:20px;padding:40px 20px;">
+                                    <p style="font-size:0.9rem;color:var(--text-p);">SỐ DƯ QUỸ HIỆN TẠI</p>
+                                    <h1 id="fund-balance-display" class="fund-balance">12.500.000 ₫</h1>
+                                    <p style="margin-top:10px;color:var(--success);font-weight:700;">Cập nhật lúc: <span id="fund-last-update">11:33</span></p>
+                                </div>
+                            </div>
+                            <h4 style="margin-bottom:15px;">📋 Sao kê giao dịch gần đây</h4>
+                            <table class="table-wrap"><thead><tr><th>Thời gian</th><th>Loại</th><th>Số tiền</th><th>Nội dung</th></tr></thead><tbody id="sao-ke-render"></tbody></table>
+                            <h4 style="margin:35px 0 15px;">👥 Danh sách đóng góp hôm nay</h4>
+                            <table class="table-wrap"><thead><tr><th>Người đóng góp</th><th>Số tiền</th><th>Thời gian</th></tr></thead><tbody id="donation-list-render"></tbody></table>
+                        </div>
+                    </div>
+                </section>
+                <!-- PARTNERS -->
+                <section id="partners" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card" style="grid-column:span 12;">
+                            <h3>🤝 Đơn vị tài trợ &amp; Đối tác chiến lược</h3>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;" id="partners-render"></div>
+                            <h4 style="margin:35px 0 15px;">📍 4 Chi nhánh tài trợ (địa chỉ chi tiết)</h4>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;" id="branches-render"></div>
+                            <div style="margin-top:40px;height:420px;border-radius:20px;overflow:hidden;border:1px solid var(--border);">
+                                <div id="partners-map"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <!-- USER -->
+                <section id="user" class="tab-content">
+                    <div class="grid-master">
+                        <div class="user-hero">
+                            <img src="https://i.pravatar.cc/150?u=commander" id="user-avatar" class="avatar-lg" onclick="changeAvatar()">
+                            <div style="flex:1;">
+                                <div style="display:flex;align-items:center;gap:15px;">
+                                    <h1 style="font-size:2.5rem;font-weight:800;" id="profile-name">Nguyễn Văn Cứu Hộ</h1>
+                                    <button onclick="editProfileFull()" class="btn-prime" style="padding:8px 18px;font-size:0.85rem;">✏️ Chỉnh sửa toàn bộ hồ sơ</button>
+                                </div>
+                                <p style="color:var(--p-color);font-weight:700;font-size:1.1rem;margin-top:5px;" id="profile-title">Chuyên gia điều phối Logistics cấp cao</p>
+                                <div class="badge-list" id="badge-list"></div>
+                            </div>
+                            <div style="text-align:center;background:rgba(0,0,0,0.2);padding:30px;border-radius:20px;">
+                                <p style="font-size:0.8rem;color:var(--text-p);">Điểm uy tín</p>
+                                <h2 style="font-size:3rem;color:var(--success);">9.8</h2>
+                            </div>
+                        </div>
+                        <div class="glass-card" style="grid-column:span 6;">
+                            <h4>Nhiệm vụ đang thực hiện</h4>
+                            <div style="margin-top:20px;" id="current-missions"></div>
+                        </div>
+                        <div class="glass-card" style="grid-column:span 6;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                                <h4>Kỹ năng chuyên môn</h4>
+                                <button onclick="addSkillPrompt()" class="btn-prime" style="padding:6px 16px;font-size:0.8rem;">+ Thêm kỹ năng</button>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:20px;" id="skills-render"></div>
+                        </div>
+                        <div class="glass-card" style="grid-column:span 12;">
+                            <h4>📞 Liên hệ &amp; Hỗ trợ khẩn cấp</h4>
+                            <div id="contact-render"></div>
+                        </div>
+                    </div>
+                </section>
+                <!-- POPULATION -->
+                <section id="population" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card inventory-container">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>Quản lý thông tin dân cư (Bệnh tật - Dị ứng - Bệnh nền)</h3>
+                                <button class="btn-prime" onclick="showAddResidentModal()">+ Thêm cư dân</button>
+                            </div>
+                            <table class="table-wrap">
+                                <thead>
+                                    <tr>
+                                        <th>Mã cư dân</th>
+                                        <th>Họ và tên</th>
+                                        <th>Khu vực</th>
+                                        <th>Trạng thái</th>
+                                        <th>Bệnh tật</th>
+                                        <th>Dị ứng</th>
+                                        <th>Bệnh nền</th>
+                                        <th>Liên hệ</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="population-render-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+                <!-- IOT -->
+                <section id="iot" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card" style="grid-column:span 12;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>🌐 Hệ thống IoT &amp; Cảm biến thông minh giám sát thiên tai Quảng Trị (Live)</h3>
+                                <button class="btn-prime" onclick="addNewIotSensor()">+ Kết nối cảm biến IoT mới</button>
+                            </div>
+                            <div class="transport-grid" id="iot-render-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));"></div>
+                        </div>
+                    </div>
+                </section>
+                <!-- REPORTS -->
+                <section id="reports" class="tab-content">
+                    <div class="grid-master">
+                        <div class="glass-card inventory-container">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <h3>Báo cáo &amp; Log hệ thống</h3>
+                                <button class="btn-prime" onclick="addLogPrompt()">+ Thêm log mới</button>
+                            </div>
+                            <table class="table-wrap">
+                                <thead>
+                                    <tr>
+                                        <th>Thời gian</th>
+                                        <th>Loại</th>
+                                        <th>Mô tả</th>
+                                        <th>Người thực hiện</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logs-render-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+    <!-- CHAT AI (đã bỏ hoàn toàn phần API) -->
+    <div id="chat-modal">
+        <div class="chat-header">
+            <i class="fas fa-robot fa-2x" style="color:var(--accent);"></i>
+            <div>
+                <h4 style="margin:0;">AI Trợ lý VISIONCORE (Demo Offline)</h4>
+                <p style="margin:0;font-size:0.8rem;color:var(--success);">Chỉ dùng mô phỏng</p>
+            </div>
+            <select id="ai-select" onchange="currentAI = this.value" style="margin-left:10px;background:var(--bg-card);color:white;border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:0.9rem;">
+                <option value="grok" selected>Grok (xAI)</option>
+                <option value="gemini">Gemini 1.5</option>
+                <option value="gpt">ChatGPT-4o</option>
+            </select>
+            <i onclick="toggleChat()" class="fas fa-times" style="margin-left:auto;cursor:pointer;font-size:1.4rem;"></i>
+        </div>
+        <div class="chat-body" id="chat-body"></div>
+        <div class="chat-footer">
+            <input type="text" id="chat-input" class="chat-input" placeholder="Nhắn tin cho AI trợ lý...">
+            <button onclick="sendChatMessage()" class="chat-send"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    <!-- VOLUNTEER CHAT -->
+    <div id="volunteer-chat-modal">
+        <div class="chat-header">
+            <i class="fas fa-user fa-2x" style="color:var(--success);"></i>
+            <div id="volunteer-chat-header-name"></div>
+            <i onclick="closeVolunteerChat()" class="fas fa-times" style="margin-left:auto;cursor:pointer;font-size:1.4rem;"></i>
+        </div>
+        <div class="chat-body" id="volunteer-chat-body"></div>
+        <div class="chat-footer">
+            <input type="text" id="volunteer-chat-input" class="chat-input" placeholder="Nhắn tin cho tình nguyện viên...">
+            <button onclick="sendVolunteerMessage()" class="chat-send"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    <!-- Các modal còn lại -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Chỉnh sửa</h3>
+            <div id="modal-body"></div>
+            <div style="margin-top:25px;display:flex;gap:12px;justify-content:flex-end;">
+                <button onclick="closeModal()" class="btn-prime" style="background:#64748b;">Hủy</button>
+                <button onclick="saveModalEdit()" class="btn-prime">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+    <div id="sos-detail-modal" class="modal">
+        <div class="modal-content" style="width:520px;">
+            <h3>Chi tiết SOS</h3>
+            <div id="sos-detail-content"></div>
+            <button onclick="closeSosModal()" class="btn-prime" style="margin-top:20px;width:100%;">Đóng</button>
+        </div>
+    </div>
+    <div id="notif-modal" class="modal">
+        <div class="modal-content" style="width:420px;">
+            <h3><i class="fas fa-bell"></i> Thông báo hệ thống</h3>
+            <div id="notif-list" style="max-height:380px;overflow:auto;"></div>
+            <button onclick="closeNotifModal()" class="btn-prime" style="margin-top:15px;width:100%;">Đóng</button>
+        </div>
+    </div>
+    <div id="add-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="add-modal-title">Thêm mới</h3>
+            <div id="add-modal-body"></div>
+            <div style="margin-top:25px;display:flex;gap:12px;justify-content:flex-end;">
+                <button onclick="closeAddModal()" class="btn-prime" style="background:#64748b;">Hủy</button>
+                <button onclick="saveAddModal()" class="btn-prime">Thêm vào hệ thống</button>
+            </div>
+        </div>
+    </div>
+    <div id="partner-detail-modal" class="modal">
+        <div class="modal-content" style="width:620px;">
+            <h3 id="partner-modal-title"></h3>
+            <div id="partner-modal-body" style="max-height:520px;overflow:auto;"></div>
+            <button onclick="closePartnerModal()" class="btn-prime" style="margin-top:20px;width:100%;">Đóng</button>
+        </div>
+    </div>
+    <script>
+        let currentAI = "grok";
+        let STATE = {
+            sos: [{id:'SOS-001',name:'Thôn Trung, Chương Mỹ',priority:'high',msg:'30 hộ dân bị cô lập, cần nước sạch gấp',time:'2 phút trước'},{id:'SOS-002',name:'Cầu Sông Đáy',priority:'normal',msg:'Đang thiếu áo phao cho đội cứu trợ',time:'15 phút trước'},{id:'SOS-003',name:'Huyện ủy Mỹ Đức',priority:'high',msg:'Cần hỗ trợ vận chuyển túi thuốc y tế',time:'20 phút trước'},{id:'SOS-004',name:'Xã Hải Lệ',priority:'high',msg:'Ngập sâu 1.5m, cần xuồng cứu hộ khẩn',time:'Vừa xong'}],
+            inventory: [{code:'INV-F01',name:'Gạo ST25 (Túi 5kg)',cat:'Thực phẩm',qty:1500,unit:'túi'},{code:'INV-W02',name:'Nước khoáng Lavie 1.5L',cat:'Nước uống',qty:4200,unit:'chai'},{code:'INV-M03',name:'Mì tôm Hảo Hảo',cat:'Thực phẩm',qty:850,unit:'thùng'},{code:'INV-E04',name:'Đèn pin cứu hộ',cat:'Thiết bị',qty:120,unit:'cái'},{code:'INV-Y05',name:'Túi sơ cứu loại A',cat:'Y tế',qty:0,unit:'bộ'},{code:'INV-A06',name:'Áo phao cứu hộ',cat:'Thiết bị',qty:680,unit:'cái'},{code:'INV-Y07',name:'Thuốc kháng sinh',cat:'Y tế',qty:920,unit:'hộp'},{code:'INV-F08',name:'Bánh quy dinh dưỡng',cat:'Thực phẩm',qty:1450,unit:'gói'}],
+            drones: [{id:'ALPHA-01',status:'In-Flight',battery:85,task:'Giao hàng Mỹ Đức'},{id:'BETA-02',status:'Charging',battery:22,task:'Sẵn sàng lúc 10:00'},{id:'GAMMA-05',status:'In-Flight',battery:54,task:'Trinh sát Chương Mỹ'}],
+            vehicles: [{id:'TRUCK-01',name:'Hino 5 Tấn - VN88',type:'Truck',status:'Bận',icon:'fa-truck',lat:20.880,lng:105.750,completed:false},{id:'BOAT-02',name:'Xuồng cao tốc C3',type:'Boat',status:'Sẵn sàng',icon:'fa-ship',lat:20.860,lng:105.780,completed:false},{id:'HELI-01',name:'Rescue-Air 01',type:'Helicopter',status:'Bảo trì',icon:'fa-helicopter',lat:20.890,lng:105.720,completed:false},{id:'TRUCK-04',name:'Isuzu Đông lạnh',type:'Truck',status:'Sẵn sàng',icon:'fa-truck-moving',lat:20.870,lng:105.760,completed:false},{id:'BOAT-05',name:'Xuồng máy cứu hộ C4',type:'Boat',status:'Đang di chuyển',icon:'fa-ship',lat:20.855,lng:105.765,completed:false},{id:'TRUCK-06',name:'Xe tải cứu trợ 10 tấn',type:'Truck',status:'Sẵn sàng',icon:'fa-truck',lat:20.875,lng:105.745,completed:false}],
+            orders: [{id:'ORDER-001',sosArea:'Thôn Trung, Chương Mỹ',content:'50 túi gạo + 100 chai nước',qty:150,status:'Đang giao'},{id:'ORDER-002',sosArea:'Huyện ủy Mỹ Đức',content:'30 bộ sơ cứu + 200 áo phao',qty:230,status:'Hoàn thành'}],
+            population: [
+                {id:'RES-001',name:'Trần Thị Hoa',area:'Thôn Trung, Chương Mỹ',status:'Cần hỗ trợ khẩn',illness:'Tiểu đường type 2, cao huyết áp',allergy:'Dị ứng penicillin',underlying:'Hen suyễn mãn tính',contact:'0987 654 321'},
+                {id:'RES-002',name:'Lê Văn Minh',area:'Cầu Sông Đáy',status:'An toàn',illness:'Không',allergy:'Không',underlying:'Bệnh tim mạch',contact:'0912 345 678'},
+                {id:'RES-003',name:'Phạm Thị Lan',area:'Huyện ủy Mỹ Đức',status:'Cần y tế',illness:'Ung thư vú giai đoạn sớm',allergy:'Dị ứng hải sản',underlying:'Thấp khớp',contact:'0945 678 901'},
+                {id:'RES-004',name:'Nguyễn Văn An',area:'Xã Hải Lệ',status:'Cần hỗ trợ khẩn',illness:'Viêm phổi',allergy:'Không',underlying:'Bệnh thận mạn',contact:'0978 123 456'},
+                {id:'RES-005',name:'Vũ Thị Hương',area:'Thôn Trung, Chương Mỹ',status:'An toàn',illness:'Không',allergy:'Dị ứng bụi bẩn',underlying:'Thái hóa cột sống',contact:'0901 234 567'},
+                {id:'RES-006',name:'Đặng Quang Huy',area:'Cầu Sông Đáy',status:'Cần y tế',illness:'Sốt xuất huyết',allergy:'Không',underlying:'Béo phì',contact:'0965 432 109'}
+            ],
+            logs: [{id:'LOG-001',time:'08:45',type:'SOS',desc:'Xử lý SOS-001 thành công - Đã điều xe xuồng',user:'Nguyễn Văn Cứu Hộ'},{id:'LOG-002',time:'09:15',type:'Inventory',desc:'Cập nhật kho: Thêm 200 túi gạo',user:'Hệ thống'},{id:'LOG-003',time:'10:05',type:'Transport',desc:'Điều động TRUCK-01 đến Mỹ Đức',user:'Nguyễn Văn Cứu Hộ'}],
+            analysis: [{label:'Thực phẩm',value:45,color:'var(--p-color)'},{label:'Nước sạch',value:85,color:'var(--s-color)'},{label:'Y tế',value:60,color:'var(--accent)'},{label:'Áo phao',value:30,color:'var(--warning)'},{label:'Thuốc men',value:75,color:'#a78bfa'},{label:'Thực phẩm khô',value:55,color:'#ec4899'}],
+            profile: {name:'Nguyễn Văn Cứu Hộ',title:'Chuyên gia điều phối Logistics cấp cao',avatar:'https://i.pravatar.cc/150?u=commander',badges:[{icon:'fa-medal',color:'gold',text:'Huân chương cứu trợ 2024'},{icon:'fa-certificate',color:'var(--accent)',text:'Chứng chỉ Drone Pilot'},{icon:'fa-check-double',color:'var(--success)',text:'1,500+ Giờ bay'}],missions:[{title:'Dự án: Lá chắn xanh - Chương Mỹ',desc:'Điều động 5 xuồng máy tiếp tế lương thực cho 500 hộ dân.'}],skills:['Quản lý kho bãi','Sơ cứu y tế chuyên sâu','Phân tích dữ liệu vệ tinh','Lái xe tải hạng nặng','Điều khiển drone cứu hộ']},
+            weather: {temp:31,condition:'Mưa lớn kéo dài - Nguy cơ lũ quét',humidity:96,wind:32,river:'+2.8m',icon:'fa-cloud-showers-heavy'},
+            aiPrediction: [{item:'Nước sạch',increase:65,reason:'Mưa lớn Quảng Trị'},{item:'Thực phẩm khô',increase:48,reason:'Đường ngập lũ'},{item:'Thuốc men',increase:55,reason:'Nguy cơ dịch bệnh sau lũ'}],
+            riskZones: [
+                {id:1,area:'Thôn Trung, Chương Mỹ',danger:'NGUY HIỂM CAO',level:95,time:'14 phút trước',population:1240,healthRisk:'Nhiều người cao tuổi có bệnh nền tim mạch và tiểu đường',vulnerable:'Người già, trẻ em, bệnh nhân mãn tính',completed:false},
+                {id:2,area:'Cầu Sông Đáy',danger:'NGUY HIỂM TRUNG BÌNH',level:68,time:'47 phút trước',population:850,healthRisk:'Dễ lây nhiễm hô hấp do ngập nước',vulnerable:'Trẻ em và người suy giảm miễn dịch',completed:false},
+                {id:3,area:'Huyện ủy Mỹ Đức',danger:'NGUY HIỂM CAO',level:88,time:'2 giờ trước',population:2100,healthRisk:'Nguy cơ sốt xuất huyết và tiêu chảy cấp',vulnerable:'Phụ nữ mang thai và người bệnh thận',completed:false},
+                {id:4,area:'Xã Đồng Tâm',danger:'AN TOÀN',level:12,time:'5 giờ trước',population:670,healthRisk:'Không có rủi ro cấp tính',vulnerable:'Không',completed:false},
+                {id:5,area:'Xã Hải Lệ',danger:'NGUY HIỂM CAO',level:91,time:'Vừa xảy ra',population:1350,healthRisk:'Nguy cơ nhiễm trùng vết thương do nước lũ',vulnerable:'Người có vết thương hở và bệnh tiểu đường',completed:false},
+                {id:6,area:'Thôn 4 - Vĩnh Linh',danger:'NGUY HIỂM TRUNG BÌNH',level:72,time:'1 giờ trước',population:920,healthRisk:'Hen suyễn dễ tái phát do ẩm mốc',vulnerable:'Người bị hen suyễn và dị ứng',completed:false}
+            ],
+            forecast: [{hour:'14:00',icon:'fa-cloud-rain',temp:30},{hour:'15:00',icon:'fa-cloud-showers-heavy',temp:29},{hour:'16:00',icon:'fa-cloud-sun-rain',temp:31},{hour:'17:00',icon:'fa-cloud-rain',temp:28},{hour:'18:00',icon:'fa-cloud-showers-heavy',temp:27}],
+            chatHistory: [{role:"system",content:"Bạn là AI Trợ lý VISIONCORE v10.7 - Hệ thống chỉ huy cứu trợ thiên tai. Trả lời ngắn gọn, hữu ích bằng tiếng Việt."}],
+            notifications: [{time:'10:02',msg:'Drone ALPHA-01 hoàn thành giao hàng',type:'success'},{time:'09:58',msg:'SOS-001 đã được xử lý',type:'success'},{time:'09:45',msg:'Kho gạo sắp hết',type:'warning'}],
+            volunteers: [{id:'TNV-001',name:'Lê Thị Lan',skill:'Sơ cứu & Y tế',status:'Sẵn sàng',contact:'0912 345 678',hours:42,age:28,gender:'Nữ',availability:'24/7',assignedTask:'Hỗ trợ y tế thôn Trung',experience:4},{id:'TNV-002',name:'Trần Minh Quân',skill:'Điều khiển drone',status:'Đang làm nhiệm vụ',contact:'0987 654 321',hours:18,age:35,gender:'Nam',availability:'Chiều',assignedTask:'Trinh sát bằng drone',experience:2},{id:'TNV-003',name:'Phạm Thị Hương',skill:'Phân phối hàng hóa',status:'Sẵn sàng',contact:'0934 567 890',hours:65,age:24,gender:'Nữ',availability:'Sáng',assignedTask:'-',experience:1},{id:'TNV-004',name:'Nguyễn Văn Hải',skill:'Lái xe cứu hộ',status:'Nghỉ ngơi',contact:'0978 123 456',hours:30,age:42,gender:'Nam',availability:'Tối',assignedTask:'-',experience:6},{id:'TNV-005',name:'Vũ Thị Mai',skill:'Tâm lý hỗ trợ',status:'Sẵn sàng',contact:'0901 234 567',hours:12,age:29,gender:'Nữ',availability:'24/7',assignedTask:'Hỗ trợ nạn nhân lũ',experience:3},{id:'TNV-006',name:'Đặng Quang Minh',skill:'Công nghệ thông tin',status:'Đang làm nhiệm vụ',contact:'0965 432 109',hours:55,age:31,gender:'Nam',availability:'Chiều',assignedTask:'Quản lý dữ liệu SOS',experience:5}],
+            donations: {balance:12500000,receiver:{name:'Nguyễn Văn Cứu Hộ',bank:'MB Bank',account:'0123456789'},contributions:[{name:'Anh Nguyễn Văn A',amount:500000,time:'11:15'},{name:'Chị Trần Thị B',amount:2000000,time:'10:45'},{name:'Công ty XYZ',amount:5000000,time:'09:30'}],transactions:[{time:'11:15',type:'Nhận',amount:500000,desc:'Từ Anh Nguyễn Văn A'},{time:'10:45',type:'Nhận',amount:2000000,desc:'Từ Chị Trần Thị B'},{time:'09:30',type:'Nhận',amount:5000000,desc:'Từ Công ty XYZ'}]},
+            partners: [{id:1,name:"Mặt trận Tổ quốc Việt Nam",icon:"fa-flag",desc:"Đơn vị chủ trì",color:"#d32f2f",url:"https://mttq.vn",sponsored:"2.800.000.000 ₫ + 5000 bộ áo phao",longDesc:"Phối hợp toàn quốc trong cứu trợ thiên tai.",lat:16.47,lng:107.59,address:"Số 12 Đường Hùng Vương, TP. Đông Hà, Quảng Trị"},{id:2,name:"Vinamilk",icon:"fa-mug-hot",desc:"Tài trợ sữa dinh dưỡng",color:"#00a651",url:"https://vinamilk.com.vn",sponsored:"1.200.000.000 ₫ + 15000 lít sữa",longDesc:"Hỗ trợ dinh dưỡng cho trẻ em và người dân vùng lũ.",lat:16.45,lng:107.60,address:"Khu công nghiệp Đông Hà, Quảng Trị"},{id:3,name:"Bộ Y tế",icon:"fa-hospital-user",desc:"Hỗ trợ y tế khẩn cấp",color:"#1976d2",url:"https://moh.gov.vn",sponsored:"950.000.000 ₫ + 800 bộ y tế",longDesc:"Cung cấp thuốc men và đội ngũ y bác sĩ.",lat:16.48,lng:107.58,address:"Trụ sở Sở Y tế, TP. Đông Hà, Quảng Trị"},{id:4,name:"Tôn Hoa Sen",icon:"fa-industry",desc:"Tài trợ vật liệu xây dựng",color:"#f57c00",url:"https://tonhoasen.com.vn",sponsored:"1.500.000.000 ₫ + 2000 tấm tôn",longDesc:"Xây dựng nhà tạm trú cho người dân bị ngập.",lat:16.46,lng:107.61,address:"Nhà máy Tôn Hoa Sen, xã Hải Lệ, Quảng Trị"}],
+            contactInfo: [{name:"Nguyễn Văn Cứu Hộ",role:"Chỉ huy trưởng",phone:"0918 456 789",email:"cuuho@visioncore.vn",address:"Số 12 Đường Hùng Vương, TP. Đông Hà, Quảng Trị",hours:"24/7"},{name:"Hotline cứu trợ Quảng Trị",role:"Cấp cứu khẩn cấp",phone:"1900 1199",email:"",address:"Trụ sở UBND tỉnh Quảng Trị",hours:"24/7"},{name:"Phòng điều phối tình nguyện",role:"Hỗ trợ TNV",phone:"0987 654 321",email:"tinhnguyen@visioncore.vn",address:"Số 45 Nguyễn Huệ, Đông Hà",hours:"08:00 - 22:00"}],
+            currentVolunteerChat: null,
+            volunteerChatHistory: {},
+            iot: [{id:'IOT-001',name:'Cảm biến mực nước Sông Đáy',location:'Huyện Mỹ Đức',value:'2.85 m',status:'CẢNH BÁO CAO',icon:'fa-water',last:'1 phút trước'},{id:'IOT-002',name:'Máy đo lượng mưa',location:'TP. Đông Hà',value:'128 mm/h',status:'MƯA RẤT LỚN',icon:'fa-cloud-showers-heavy',last:'Vừa xong'},{id:'IOT-003',name:'Cảm biến độ ẩm đất',location:'Xã Hải Lệ',value:'98%',status:'BÌNH THƯỜNG',icon:'fa-tint',last:'10 phút trước'},{id:'IOT-004',name:'Camera IoT trinh sát',location:'Chương Mỹ',value:'HD Live',status:'HOẠT ĐỘNG',icon:'fa-video',last:'Đang truyền'},{id:'IOT-005',name:'Cảm biến sóng thần',location:'Biển Quảng Trị',value:'0.0 m',status:'AN TOÀN',icon:'fa-wind',last:'30 phút trước'}]
+        };
+        let transportMapInstance = null;
+        let partnersMapInstance = null;
+        let currentEditTarget = null;
+        let currentAddType = null;
+        let currentUser = null;
+
+        function loadData() {
+            const saved = localStorage.getItem('VISIONCORE_DATA');
+            if (saved) STATE = JSON.parse(saved);
+        }
+        function saveData() {
+            localStorage.setItem('VISIONCORE_DATA', JSON.stringify(STATE));
+        }
+        function exportJSON() {
+            const dataStr = JSON.stringify(STATE, null, 2);
+            const blob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'VISIONCORE.JSON';
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('✅ Đã xuất file VISIONCORE.JSON');
+        }
+        function login() {
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            if (username === 'commander' && password === '123456') {
+                currentUser = {name: 'Nguyễn Văn Cứu Hộ', username: 'commander'};
+                localStorage.setItem('VISIONCORE_USER', JSON.stringify(currentUser));
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'flex';
+                document.getElementById('user-name-display').textContent = currentUser.name;
+                renderAll();
+                initClock();
+                initMap();
+                initTransportMap();
+                initPartnersMap();
+            } else {
+                alert('❌ Sai tên đăng nhập hoặc mật khẩu!');
+            }
+        }
+        function signup() {
+            const name = document.getElementById('signup-name').value.trim();
+            const username = document.getElementById('signup-username').value.trim();
+            const password = document.getElementById('signup-password').value.trim();
+            if (!name || !username || !password) {
+                alert('Vui lòng điền đầy đủ thông tin!');
+                return;
+            }
+            currentUser = {name: name, username: username};
+            localStorage.setItem('VISIONCORE_USER', JSON.stringify(currentUser));
+            document.getElementById('signup-form').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'flex';
+            document.getElementById('user-name-display').textContent = currentUser.name;
+            renderAll();
+            initClock();
+            initMap();
+            initTransportMap();
+            initPartnersMap();
+            showToast('✅ Đăng ký thành công! Chào mừng bạn đến với VisionCore.');
+        }
+        function showSignup() {
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('signup-form').style.display = 'block';
+        }
+        function showLogin() {
+            document.getElementById('signup-form').style.display = 'none';
+            document.getElementById('login-form').style.display = 'block';
+        }
+        function logout() {
+            if (confirm('Bạn có chắc muốn đăng xuất?')) {
+                localStorage.removeItem('VISIONCORE_USER');
+                location.reload();
+            }
+        }
+        function checkAuth() {
+            const savedUser = localStorage.getItem('VISIONCORE_USER');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'flex';
+                document.getElementById('user-name-display').textContent = currentUser.name;
+                return true;
+            }
+            return false;
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            if (!checkAuth()) {
+            } else {
+                initClock();
+                initMap();
+                initTransportMap();
+                initPartnersMap();
+                renderAll();
+            }
+            console.log('%c✅ VisionCore v10.7 - Đã bỏ hoàn toàn phần API (chỉ dùng demo offline)', 'color:#0ea5e9;font-size:18px;font-weight:800');
+        });
+        function initClock() {
+            setInterval(() => {
+                document.getElementById('clock').innerText = new Date().toLocaleTimeString('vi-VN');
+            }, 1000);
+        }
+        function initMap() {
+            const map = L.map('map', { zoomControl: false }).setView([20.8752, 105.7423], 11);
+            L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {subdomains:['0','1','2','3'],maxZoom:20,attribution:'© Google Maps'}).addTo(map);
+            L.circle([20.8752, 105.7423], { color: 'red', radius: 2000 }).addTo(map).bindPopup("Vùng ngập sâu: Chương Mỹ");
+            L.circle([20.7000, 105.8000], { color: 'orange', radius: 1500 }).addTo(map).bindPopup("Cảnh báo: Mỹ Đức");
+        }
+        function initTransportMap() {
+            if (transportMapInstance) return;
+            transportMapInstance = L.map('transport-map', { zoomControl: false }).setView([20.8752, 105.7423], 11);
+            L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {subdomains:['0','1','2','3'],maxZoom:20,attribution:'© Google Maps'}).addTo(transportMapInstance);
+            updateTransportMarkers();
+        }
+        function initPartnersMap() {
+            if (partnersMapInstance) return;
+            partnersMapInstance = L.map('partners-map', { zoomControl: false }).setView([16.47, 107.59], 12);
+            L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {subdomains:['0','1','2','3'],maxZoom:20,attribution:'© Google Maps'}).addTo(partnersMapInstance);
+            STATE.partners.forEach(p => {
+                const marker = L.marker([p.lat, p.lng]).addTo(partnersMapInstance);
+                marker.bindPopup(`<b>${p.name}</b><br>${p.desc}<br><strong>Địa chỉ:</strong> ${p.address}<br><strong>Tài trợ:</strong> ${p.sponsored}`);
+            });
+        }
+        function updateTransportMarkers() {
+            if (!transportMapInstance) return;
+            transportMapInstance.eachLayer(layer => { if (layer instanceof L.Marker) transportMapInstance.removeLayer(layer); });
+            STATE.vehicles.forEach(v => {
+                const marker = L.marker([v.lat, v.lng]).addTo(transportMapInstance);
+                marker.bindPopup(`<b>${v.name}</b><br>Trạng thái: ${v.status}`);
+            });
+        }
+        function addAutoLog(type, desc) {
+            STATE.logs.unshift({
+                id: 'LOG-' + String(STATE.logs.length + 1).padStart(3, '0'),
+                time: new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}),
+                type: type,
+                desc: desc,
+                user: currentUser ? currentUser.name : STATE.profile.name
+            });
+            saveData();
+            renderLogs();
+        }
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2800);
+        }
+        function renderAll() {
+            renderDrones();
+            renderSOS();
+            renderInventory();
+            renderTransport();
+            renderOrders();
+            renderPopulation();
+            renderLogs();
+            renderAnalysis();
+            renderWeather();
+            renderRisk();
+            renderUserProfile();
+            renderVolunteers();
+            renderDonations();
+            renderPartners();
+            renderContact();
+            renderIot();
+        }
+        function renderDrones() {
+            const container = document.getElementById('drone-list');
+            container.innerHTML = STATE.drones.map(d => `
+                <div class="drone-card">
+                    <div><p style="font-weight:700;font-size:0.85rem;">${d.id}</p><p style="font-size:0.7rem;color:var(--text-p);">${d.task}</p></div>
+                    <div style="text-align:right;">
+                        <div class="battery-bar"><div class="battery-fill" style="width:${d.battery}%;background:${d.battery<30?'var(--danger)':'var(--success)'}"></div></div>
+                        <span style="font-size:0.6rem;color:var(--text-p);">${d.battery}%</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function renderSOS() {
+            const container = document.getElementById('sos-render-container');
+            container.innerHTML = STATE.sos.map((item, index) => `
+                <div class="sos-item ${item.priority==='high'?'urgent':''}">
+                    <div style="display:flex;justify-content:space-between;"><span style="font-weight:800;font-size:0.9rem;">${item.name}</span><span style="font-size:0.7rem;color:var(--text-p);">${item.time}</span></div>
+                    <p style="font-size:0.85rem;margin-top:8px;">${item.msg}</p>
+                    <div style="margin-top:15px;display:flex;gap:10px;">
+                        <button onclick="handleSOS(${index})" class="v-badge" style="border:none;cursor:pointer;background:var(--success);color:white;">✅ XỬ LÝ</button>
+                        <button onclick="showSosDetail(${index})" class="v-badge" style="border:none;cursor:pointer;">CHI TIẾT</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function renderInventory() {
+            const container = document.getElementById('inventory-render-body');
+            container.innerHTML = STATE.inventory.map((item, index) => {
+                let statusHTML = item.qty === 0 ? `<span style="color:var(--danger);font-weight:700;">HẾT</span>` : item.qty < 100 ? `<span style="color:var(--warning);">SẮP HẾT</span>` : `<span style="color:var(--success);">AN TOÀN</span>`;
+                return `<tr>
+                    <td style="font-family:var(--font-mono);color:var(--accent);">${item.code}</td>
+                    <td><b>${item.name}</b></td>
+                    <td><span class="v-badge">${item.cat}</span></td>
+                    <td><div class="qty-box"><button class="qty-btn" onclick="updateQty(${index},-1)">-</button><span style="font-weight:700;width:50px;text-align:center;">${item.qty}</span><button class="qty-btn" onclick="updateQty(${index},1)">+</button></div></td>
+                    <td>${statusHTML}</td>
+                    <td><i class="fas fa-trash" style="color:var(--danger);cursor:pointer;" onclick="deleteItem(${index})"></i></td>
+                </tr>`;
+            }).join('');
+        }
+        function renderTransport() {
+            const container = document.getElementById('transport-render-grid');
+            container.innerHTML = STATE.vehicles.map((v, index) => `
+                <div class="v-card">
+                    <div class="v-icon-box"><i class="fas ${v.icon}"></i></div>
+                    <h4 style="margin-bottom:5px;">${v.name}</h4>
+                    <p style="font-size:0.8rem;color:var(--text-p);margin-bottom:15px;">Loại: ${v.type}</p>
+                    <div style="margin-bottom:20px;"><span class="status-dot ${v.status==='Sẵn sàng'?'bg-online':v.status==='Đang di chuyển'?'bg-moving':'bg-busy'}"></span><span style="font-size:0.85rem;font-weight:700;">${v.status}</span></div>
+                    <div style="display:flex;gap:8px;">
+                        <button onclick="dispatchVehicle(${index})" class="btn-prime" style="flex:1;padding:10px;font-size:0.8rem;">🚀 ĐIỀU PHỐI</button>
+                        <button onclick="completeVehicle(${index});event.stopImmediatePropagation();" class="btn-prime" style="flex:1;padding:12px 24px;font-size:0.85rem;background:var(--success);">✅ HOÀN THÀNH</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function renderOrders() {
+            const container = document.getElementById('orders-render-body');
+            container.innerHTML = STATE.orders.map(o => {
+                const qrData = `ORDER:${o.id}|SOS:${o.sosArea}|NGUOINHAN:Nguyen Van Cuu Ho|SDT:0918456789`;
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(qrData)}`;
+                return `
+                <tr>
+                    <td style="font-family:var(--font-mono);color:var(--accent);">${o.id}</td>
+                    <td>${o.sosArea}</td>
+                    <td>${o.content}</td>
+                    <td>${o.qty}</td>
+                    <td><span class="v-badge" style="background:${o.status==='Hoàn thành'?'var(--success)':'var(--warning)'};color:white;">${o.status}</span></td>
+                    <td><img src="${qrUrl}" class="order-qr" onclick="showOrderQR('${o.id}','${qrUrl}')"></td>
+                    <td><button onclick="markOrderDone('${o.id}')" class="btn-prime" style="padding:6px 16px;font-size:0.75rem;">Hoàn thành</button></td>
+                </tr>`;
+            }).join('');
+        }
+        function markOrderDone(id) {
+            const order = STATE.orders.find(o => o.id === id);
+            if (order) {
+                order.status = 'Hoàn thành';
+                renderOrders();
+                addAutoLog('Orders', `Đơn hàng ${id} đã hoàn thành`);
+                showToast(`✅ Đơn hàng ${id} đã giao thành công!`);
+                saveData();
+            }
+        }
+        function showOrderQR(id, qrUrl) {
+            const html = `
+                <h4>Mã QR đơn hàng ${id}</h4>
+                <p style="text-align:center;margin:20px 0;"><img src="${qrUrl}" style="width:220px;height:220px;border:4px solid var(--accent);border-radius:12px;"></p>
+                <p style="color:var(--text-p);text-align:center;">Người nhận vui lòng quét mã QR để kiểm tra thông tin và nhận hàng cứu trợ.</p>
+                <button onclick="confirmOrderReceived('${id}');closeOrderQRModal()" class="btn-prime" style="width:100%;margin-top:15px;">✅ Tôi đã nhận hàng</button>
+            `;
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.style.display = 'flex';
+            modal.innerHTML = `<div class="modal-content" style="width:480px;">${html}</div>`;
+            document.body.appendChild(modal);
+            window.closeOrderQRModal = () => modal.remove();
+        }
+        function confirmOrderReceived(id) {
+            const order = STATE.orders.find(o => o.id === id);
+            if (order) {
+                order.status = 'Đã nhận';
+                renderOrders();
+                addAutoLog('Orders', `Người nhận đã quét QR xác nhận nhận hàng ${id}`);
+                showToast(`✅ Đơn ${id} đã được xác nhận nhận hàng thành công!`);
+                saveData();
+            }
+        }
+        function renderPopulation() {
+            const container = document.getElementById('population-render-body');
+            container.innerHTML = STATE.population.map((item, index) => `
+                <tr>
+                    <td style="font-family:var(--font-mono);color:var(--accent);">${item.id}</td>
+                    <td><b>${item.name}</b></td>
+                    <td>${item.area}</td>
+                    <td><span style="color:${item.status.includes('Cần')?'var(--danger)':'var(--success)'}">${item.status}</span></td>
+                    <td>${item.illness || 'Không'}</td>
+                    <td>${item.allergy || 'Không'}</td>
+                    <td>${item.underlying || 'Không'}</td>
+                    <td>${item.contact}</td>
+                    <td>
+                        <i class="fas fa-edit" style="color:var(--p-color);cursor:pointer;margin-right:12px;" onclick="editResident(${index})"></i>
+                        <i class="fas fa-trash" style="color:var(--danger);cursor:pointer;" onclick="deleteResident(${index})"></i>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        function renderLogs() {
+            const container = document.getElementById('logs-render-body');
+            container.innerHTML = STATE.logs.map(log => `
+                <tr>
+                    <td style="font-family:var(--font-mono);">${log.time}</td>
+                    <td><span class="v-badge">${log.type}</span></td>
+                    <td>${log.desc}</td>
+                    <td>${log.user}</td>
+                </tr>
+            `).join('');
+        }
+        function renderAnalysis() {
+            const container = document.getElementById('analysis-bars');
+            let html = '', total = 0;
+            STATE.analysis.forEach(item => {
+                total += item.value;
+                html += `<div style="flex:1;height:${item.value}%;background:${item.color};border-radius:5px 5px 0 0;position:relative;">
+                    <span style="position:absolute;top:-28px;width:100%;text-align:center;font-size:0.7rem;font-weight:600;">${item.label}</span>
+                    <span style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:0.8rem;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.6);">${item.value}%</span>
+                </div>`;
+            });
+            container.innerHTML = html;
+            document.getElementById('total-demand').innerHTML = `Tổng: <span style="color:var(--accent)">${total}%</span>`;
+        }
+        function renderWeather() {
+            document.getElementById('weather-temp').innerText = STATE.weather.temp + '°C';
+            document.getElementById('weather-condition').innerText = STATE.weather.condition;
+            document.getElementById('weather-icon').className = `fas ${STATE.weather.icon}`;
+            document.getElementById('weather-humidity').innerText = STATE.weather.humidity + '%';
+            document.getElementById('weather-wind').innerText = STATE.weather.wind + ' km/h';
+            if (document.getElementById('weather-river')) document.getElementById('weather-river').innerText = STATE.weather.river;
+            const aiContainer = document.getElementById('ai-prediction');
+            aiContainer.innerHTML = STATE.aiPrediction.map(p => `
+                <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:12px;margin-bottom:12px;">
+                    <div style="display:flex;justify-content:space-between;"><span style="font-weight:700;">${p.item}</span><span style="color:var(--danger);">+${p.increase}%</span></div>
+                    <p style="font-size:0.8rem;color:var(--text-p);margin-top:4px;">${p.reason}</p>
+                </div>
+            `).join('');
+            const forecastContainer = document.getElementById('forecast-render');
+            forecastContainer.innerHTML = STATE.forecast.map(f => `
+                <div style="flex:1;text-align:center;background:rgba(255,255,255,0.03);border-radius:12px;padding:12px;">
+                    <div style="font-size:0.75rem;color:var(--text-p);">${f.hour}</div>
+                    <i class="fas ${f.icon}" style="font-size:2rem;margin:8px 0;color:var(--accent);"></i>
+                    <div style="font-weight:700;">${f.temp}°C</div>
+                </div>
+            `).join('');
+        }
+        function renderRisk() {
+            const container = document.getElementById('risk-render-body');
+            const sorted = [...STATE.riskZones].sort((a,b)=>b.level-a.level);
+            container.innerHTML = sorted.map(zone => `
+                <tr>
+                    <td><b>${zone.area}</b></td>
+                    <td><span class="v-badge" style="background:${zone.level>80?'var(--danger)':zone.level>50?'var(--warning)':'var(--success)'};color:white;">${zone.danger}</span></td>
+                    <td style="font-family:var(--font-mono);">${zone.time}</td>
+                    <td>${zone.population} người</td>
+                    <td>${zone.healthRisk}</td>
+                    <td>${zone.vulnerable}</td>
+                    <td>${zone.completed?`<span class="status-done"><i class="fas fa-check"></i> ĐÃ SƠ TÁN</span>`:`<button onclick="handleEvacuate(${zone.id})" class="btn-prime" style="padding:6px 16px;font-size:0.75rem;">HÀNH ĐỘNG</button>`}</td>
+                </tr>
+            `).join('');
+        }
+        function renderUserProfile() {
+            document.getElementById('user-avatar').src = STATE.profile.avatar;
+            document.getElementById('user-avatar-top').src = STATE.profile.avatar;
+            document.getElementById('profile-name').textContent = STATE.profile.name;
+            document.getElementById('profile-title').textContent = STATE.profile.title;
+            document.getElementById('user-name-display').textContent = STATE.profile.name;
+            const badgeContainer = document.getElementById('badge-list');
+            badgeContainer.innerHTML = STATE.profile.badges.map(b => `<span class="v-badge" style="color:${b.color}"><i class="fas ${b.icon}"></i> ${b.text}</span>`).join('');
+            const missionContainer = document.getElementById('current-missions');
+            missionContainer.innerHTML = STATE.profile.missions.map(m => `<div style="padding:15px;background:rgba(255,255,255,0.03);border-radius:12px;margin-bottom:10px;"><p style="font-weight:700;">${m.title}</p><p style="font-size:0.8rem;color:var(--text-p);">${m.desc}</p></div>`).join('');
+            const skillsContainer = document.getElementById('skills-render');
+            skillsContainer.innerHTML = STATE.profile.skills.map((skill,i) => `<div class="v-badge" style="display:flex;justify-content:space-between;align-items:center;">${skill}<i onclick="removeSkill(${i});event.stopImmediatePropagation();" class="fas fa-times" style="color:var(--danger);margin-left:8px;cursor:pointer;"></i></div>`).join('');
+        }
+        function renderVolunteers() {
+            const container = document.getElementById('volunteers-render-body');
+            container.innerHTML = STATE.volunteers.map((v,index) => `
+                <tr>
+                    <td style="font-family:var(--font-mono);color:var(--accent);">${v.id}</td>
+                    <td><b>${v.name}</b></td>
+                    <td><span class="v-badge">${v.skill}</span></td>
+                    <td>${v.age}</td>
+                    <td>${v.gender}</td>
+                    <td>${v.availability}</td>
+                    <td>${v.assignedTask || '-'}</td>
+                    <td>${v.experience}</td>
+                    <td><select class="form-control" style="width:140px;font-size:0.9rem;" onchange="updateVolunteerStatus(${index},this.value)"><option value="Sẵn sàng" ${v.status==='Sẵn sàng'?'selected':''}>Sẵn sàng</option><option value="Đang làm nhiệm vụ" ${v.status==='Đang làm nhiệm vụ'?'selected':''}>Đang làm nhiệm vụ</option><option value="Nghỉ ngơi" ${v.status==='Nghỉ ngơi'?'selected':''}>Nghỉ ngơi</option><option value="Đã hoàn thành" ${v.status==='Đã hoàn thành'?'selected':''}>Đã hoàn thành</option></select></td>
+                    <td>${v.contact}</td>
+                    <td>${v.hours} giờ</td>
+                    <td><i class="fas fa-comment-dots" style="color:var(--accent);font-size:1.3rem;cursor:pointer;" onclick="openVolunteerChat(${index})" title="Nhắn tin trực tiếp"></i></td>
+                    <td>
+                        <i class="fas fa-edit" style="color:var(--p-color);cursor:pointer;margin-right:12px;" onclick="editVolunteer(${index})"></i>
+                        <i class="fas fa-trash" style="color:var(--danger);cursor:pointer;" onclick="deleteVolunteer(${index})"></i>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        function renderDonations() {
+            document.getElementById('fund-balance-display').innerText = STATE.donations.balance.toLocaleString('vi-VN') + ' ₫';
+            document.getElementById('fund-last-update').innerText = new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+            const saoKeBody = document.getElementById('sao-ke-render');
+            saoKeBody.innerHTML = STATE.donations.transactions.map(t => `
+                <tr>
+                    <td style="font-family:var(--font-mono);">${t.time}</td>
+                    <td><span class="v-badge" style="background:${t.type==='Nhận'?'var(--success)':'var(--warning)'};color:white;">${t.type}</span></td>
+                    <td style="color:var(--success);font-weight:700;">+${t.amount.toLocaleString('vi-VN')} ₫</td>
+                    <td>${t.desc}</td>
+                </tr>
+            `).join('');
+            const contribBody = document.getElementById('donation-list-render');
+            contribBody.innerHTML = STATE.donations.contributions.map(c => `
+                <tr>
+                    <td><b>${c.name}</b></td>
+                    <td style="color:var(--success);font-weight:700;">${c.amount.toLocaleString('vi-VN')} ₫</td>
+                    <td style="font-family:var(--font-mono);">${c.time}</td>
+                </tr>
+            `).join('');
+        }
+        function renderPartners() {
+            const container = document.getElementById('partners-render');
+            container.innerHTML = STATE.partners.map(p => `
+                <div class="partner-card" onclick="showPartnerDetail(${p.id})">
+                    <div class="partner-logo" style="color:${p.color}"><i class="fas ${p.icon}"></i></div>
+                    <h4>${p.name}</h4>
+                    <p style="color:var(--text-p);font-size:0.9rem;">${p.desc}</p>
+                    <p style="font-size:0.8rem;color:var(--text-p);margin-top:5px;"><i class="fas fa-map-marker-alt"></i> ${p.address}</p>
+                    <p style="margin-top:10px;font-weight:700;color:var(--success);">${p.sponsored}</p>
+                </div>
+            `).join('');
+            renderBranches();
+        }
+        function renderBranches() {
+            const container = document.getElementById('branches-render');
+            container.innerHTML = STATE.partners.map(p => `
+                <div class="branch-card">
+                    <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;">
+                        <i class="fas ${p.icon}" style="font-size:2.2rem;color:${p.color};"></i>
+                        <div>
+                            <h4 style="margin:0;">${p.name}</h4>
+                            <small style="color:var(--text-p);">Chi nhánh chính</small>
+                        </div>
+                    </div>
+                    <p><strong>Địa chỉ:</strong> ${p.address}</p>
+                    <p><strong>Điện thoại:</strong> 0233 555 666</p>
+                </div>
+            `).join('');
+        }
+        function showPartnerDetail(id) {
+            const p = STATE.partners.find(x => x.id === id);
+            document.getElementById('partner-modal-title').innerHTML = `Chi tiết ${p.name}`;
+            document.getElementById('partner-modal-body').innerHTML = `
+                <p><strong>Trang chủ:</strong> <a href="${p.url}" target="_blank" style="color:var(--accent);">${p.url}</a></p>
+                <p><strong>Tài trợ:</strong> ${p.sponsored}</p>
+                <p><strong>Địa chỉ chi nhánh:</strong> ${p.address}</p>
+                <p style="margin-top:15px;">${p.longDesc}</p>
+                <div style="margin-top:20px;height:280px;border-radius:16px;overflow:hidden;">
+                    <iframe width="100%" height="100%" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3729.5!2d${p.lng}!3d${p.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2z!5e0!3m2!1svi!2s!4v1700000000000" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+                </div>
+            `;
+            document.getElementById('partner-detail-modal').style.display = 'flex';
+        }
+        function closePartnerModal() {
+            document.getElementById('partner-detail-modal').style.display = 'none';
+        }
+        function renderContact() {
+            const container = document.getElementById('contact-render');
+            container.innerHTML = STATE.contactInfo.map(c => `
+                <div class="contact-card">
+                    <i class="fas fa-user-circle fa-3x" style="color:var(--accent);"></i>
+                    <div style="flex:1;">
+                        <h4>${c.name}</h4>
+                        <p style="color:var(--text-p);">${c.role}</p>
+                        ${c.phone ? `<p><i class="fas fa-phone"></i> ${c.phone}</p>` : ''}
+                        ${c.email ? `<p><i class="fas fa-envelope"></i> ${c.email}</p>` : ''}
+                        <p><i class="fas fa-map-marker-alt"></i> ${c.address}</p>
+                        <p><i class="fas fa-clock"></i> ${c.hours}</p>
+                    </div>
+                    <button class="btn-prime" onclick="callContact('${c.phone || c.email}')">Liên hệ ngay</button>
+                </div>
+            `).join('');
+        }
+        function callContact(info) {
+            showToast(`📞 Đang gọi / gửi email đến ${info}... (Demo)`);
+        }
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            element.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if (tabId === 'transport') {
+                setTimeout(() => {
+                    if (!transportMapInstance) initTransportMap();
+                    else updateTransportMarkers();
+                }, 100);
+            } else if (tabId === 'partners') {
+                setTimeout(() => {
+                    if (!partnersMapInstance) initPartnersMap();
+                }, 100);
+            } else if (tabId === 'iot') {
+                renderIot();
+            }
+        }
+        function updateVolunteerStatus(index, newStatus) {
+            STATE.volunteers[index].status = newStatus;
+            renderVolunteers();
+            addAutoLog('Volunteers', `Cập nhật trạng thái TNV ${STATE.volunteers[index].name} → ${newStatus}`);
+            showToast(`✅ Trạng thái của ${STATE.volunteers[index].name} đã được cập nhật`);
+            saveData();
+        }
+        function openVolunteerChat(index) {
+            STATE.currentVolunteerChat = index;
+            const v = STATE.volunteers[index];
+            document.getElementById('volunteer-chat-header-name').innerHTML = `<h4 style="margin:0;">💬 Chat với ${v.name}</h4><p style="margin:0;font-size:0.8rem;color:var(--success);">Trạng thái: ${v.status}</p>`;
+            const body = document.getElementById('volunteer-chat-body');
+            if (!STATE.volunteerChatHistory[index]) STATE.volunteerChatHistory[index] = [];
+            body.innerHTML = STATE.volunteerChatHistory[index].map(msg => `<div class="chat-message ${msg.role==='user'?'chat-user':'chat-ai'}">${msg.content}</div>`).join('');
+            body.scrollTop = body.scrollHeight;
+            document.getElementById('volunteer-chat-modal').style.display = 'flex';
+        }
+        function closeVolunteerChat() {
+            document.getElementById('volunteer-chat-modal').style.display = 'none';
+            STATE.currentVolunteerChat = null;
+        }
+        function sendVolunteerMessage() {
+            const input = document.getElementById('volunteer-chat-input');
+            const text = input.value.trim();
+            if (!text || STATE.currentVolunteerChat === null) return;
+            const index = STATE.currentVolunteerChat;
+            if (!STATE.volunteerChatHistory[index]) STATE.volunteerChatHistory[index] = [];
+            STATE.volunteerChatHistory[index].push({role:"user",content:text});
+            const body = document.getElementById('volunteer-chat-body');
+            body.innerHTML = STATE.volunteerChatHistory[index].map(msg => `<div class="chat-message ${msg.role==='user'?'chat-user':'chat-ai'}">${msg.content}</div>`).join('');
+            body.scrollTop = body.scrollHeight;
+            input.value = '';
+            setTimeout(() => {
+                const replies = ["Tôi đang ở khu vực này, sẵn sàng hỗ trợ!","Đã nhận lệnh, tôi sẽ di chuyển ngay.","Cảm ơn anh/chị, tôi sẽ báo cáo tiến độ.","Hiện tại tôi đang hỗ trợ 12 hộ dân."];
+                const reply = replies[Math.floor(Math.random()*replies.length)];
+                STATE.volunteerChatHistory[index].push({role:"assistant",content:reply});
+                const body2 = document.getElementById('volunteer-chat-body');
+                body2.innerHTML = STATE.volunteerChatHistory[index].map(msg => `<div class="chat-message ${msg.role==='user'?'chat-user':'chat-ai'}">${msg.content}</div>`).join('');
+                body2.scrollTop = body2.scrollHeight;
+            }, 800);
+        }
+        function showAddVolunteerModal() {
+            currentAddType = 'volunteer';
+            document.getElementById('add-modal-title').innerHTML = 'Thêm tình nguyện viên mới';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label>Họ và tên</label><input id="add-name" class="form-control"></div>
+                <div class="form-group"><label>Kỹ năng chính</label><input id="add-skill" class="form-control" placeholder="Ví dụ: Sơ cứu"></div>
+                <div class="form-group"><label>Tuổi</label><input id="add-age" type="number" class="form-control" value="30"></div>
+                <div class="form-group"><label>Giới tính</label><select id="add-gender" class="form-control"><option value="Nam">Nam</option><option value="Nữ" selected>Nữ</option></select></div>
+                <div class="form-group"><label>Thời gian sẵn sàng</label><input id="add-availability" class="form-control" placeholder="24/7"></div>
+                <div class="form-group"><label>Liên hệ</label><input id="add-contact" class="form-control"></div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function showAddItemModal() {
+            currentAddType = 'item';
+            document.getElementById('add-modal-title').innerHTML = 'Thêm loại hàng mới vào kho';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label class="form-label">Tên nhu yếu phẩm</label><input id="add-name" class="form-control" placeholder="Ví dụ: Gạo ST25"></div>
+                <div class="form-group"><label class="form-label">Phân loại</label><input id="add-cat" class="form-control" placeholder="Thực phẩm, Nước, Y tế..."></div>
+                <div class="form-group"><label class="form-label">Số lượng tồn kho ban đầu</label><input id="add-qty" type="number" class="form-control" value="100"></div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function showAddOrderModal() {
+            currentAddType = 'order';
+            document.getElementById('add-modal-title').innerHTML = 'Tạo đơn hàng mới từ SOS';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label class="form-label">Khu vực SOS</label><input id="add-sos" class="form-control" placeholder="Thôn Trung, Chương Mỹ"></div>
+                <div class="form-group"><label class="form-label">Nội dung đơn hàng</label><textarea id="add-content" class="form-control" rows="2" placeholder="50 túi gạo + 100 chai nước"></textarea></div>
+                <div class="form-group"><label class="form-label">Số lượng tổng</label><input id="add-qty" type="number" class="form-control" value="150"></div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function showAddVehicleModal() {
+            currentAddType = 'vehicle';
+            document.getElementById('add-modal-title').innerHTML = 'Thêm phương tiện mới';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label class="form-label">Tên phương tiện</label><input id="add-name" class="form-control" placeholder="Xe tải Hino mới"></div>
+                <div class="form-group"><label class="form-label">Loại phương tiện</label>
+                    <select id="add-type" class="form-control">
+                        <option value="Truck">Xe tải</option>
+                        <option value="Boat">Xuồng máy</option>
+                        <option value="Helicopter">Trực thăng</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function showAddDonationModal() {
+            currentAddType = 'donation';
+            document.getElementById('add-modal-title').innerHTML = 'Ghi nhận đóng góp mới';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label>Tên người đóng góp</label><input id="add-donor-name" class="form-control"></div>
+                <div class="form-group"><label>Số tiền (VND)</label><input id="add-amount" type="number" class="form-control" placeholder="500000"></div>
+                <div class="form-group"><label>Nội dung / Ghi chú</label><input id="add-desc" class="form-control" value="Đóng góp cứu trợ lũ lụt"></div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function connectNewDevice() {
+            currentAddType = 'device';
+            document.getElementById('add-modal-title').innerHTML = 'Kết nối thiết bị mới';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label>ID thiết bị</label><input id="add-device-id" class="form-control" placeholder="ALPHA-04"></div>
+                <div class="form-group"><label>Loại thiết bị</label>
+                    <select id="add-device-type" class="form-control">
+                        <option value="Drone">Drone</option>
+                        <option value="Xuồng máy">Xuồng máy</option>
+                        <option value="Xe tải">Xe tải</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Nhiệm vụ ban đầu</label><input id="add-device-task" class="form-control" placeholder="Trinh sát vùng ngập"></div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function saveAddModal() {
+            if (currentAddType === 'item') {
+                const name = document.getElementById('add-name').value.trim();
+                const cat = document.getElementById('add-cat').value || 'Khác';
+                const qty = parseInt(document.getElementById('add-qty').value) || 0;
+                if (!name) return alert("Vui lòng nhập tên!");
+                STATE.inventory.push({code:'INV-NEW'+Math.floor(Math.random()*100),name,cat,qty,unit:'đơn vị'});
+                renderInventory();
+                addAutoLog('Inventory',`Thêm mặt hàng mới: ${name}`);
+            } else if (currentAddType === 'vehicle') {
+                const name = document.getElementById('add-name').value.trim();
+                const type = document.getElementById('add-type').value;
+                if (!name) return alert("Vui lòng nhập tên!");
+                const iconMap = {'Truck':'fa-truck','Boat':'fa-ship','Helicopter':'fa-helicopter'};
+                STATE.vehicles.push({id:'VEH-'+Math.floor(Math.random()*999),name:name,type:type,status:'Sẵn sàng',icon:iconMap[type]||'fa-truck',lat:20.875+Math.random()*0.05,lng:105.742+Math.random()*0.05,completed:false});
+                renderTransport();
+                updateTransportMarkers();
+                addAutoLog('Transport',`Thêm phương tiện mới: ${name}`);
+            } else if (currentAddType === 'order') {
+                const sosArea = document.getElementById('add-sos').value || 'Chưa xác định';
+                const content = document.getElementById('add-content').value || 'Không có chi tiết';
+                const qty = parseInt(document.getElementById('add-qty').value) || 0;
+                STATE.orders.push({id:'ORDER-'+String(STATE.orders.length+1).padStart(3,'0'),sosArea:sosArea,content:content,qty:qty,status:'Đang giao'});
+                renderOrders();
+                addAutoLog('Orders',`Tạo đơn hàng mới từ SOS: ${sosArea}`);
+            } else if (currentAddType === 'volunteer') {
+                const name = document.getElementById('add-name').value.trim();
+                if (!name) return alert("Vui lòng nhập tên!");
+                const skill = document.getElementById('add-skill').value || 'Chưa xác định';
+                const age = parseInt(document.getElementById('add-age').value) || 30;
+                const gender = document.getElementById('add-gender').value;
+                const availability = document.getElementById('add-availability').value || '24/7';
+                const contact = document.getElementById('add-contact').value || 'Chưa có';
+                STATE.volunteers.push({id:'TNV-'+String(STATE.volunteers.length+1).padStart(3,'0'),name:name,skill:skill,status:'Sẵn sàng',contact:contact,hours:0,age:age,gender:gender,availability:availability,assignedTask:'-',experience:0});
+                renderVolunteers();
+                addAutoLog('Volunteers',`Thêm TNV mới: ${name}`);
+            } else if (currentAddType === 'device') {
+                const id = document.getElementById('add-device-id').value || 'NEW-DEVICE';
+                const type = document.getElementById('add-device-type').value;
+                const task = document.getElementById('add-device-task').value || 'Sẵn sàng';
+                STATE.drones.push({id:id,status:'Ready',battery:100,task:task});
+                renderDrones();
+                addAutoLog('Drone',`Kết nối thiết bị mới: ${id}`);
+            } else if (currentAddType === 'resident') {
+                const name = document.getElementById('add-name').value.trim();
+                const area = document.getElementById('add-area').value || 'Chưa xác định';
+                const contact = document.getElementById('add-contact').value || 'Chưa có';
+                const illness = document.getElementById('add-illness') ? document.getElementById('add-illness').value : '';
+                const allergy = document.getElementById('add-allergy') ? document.getElementById('add-allergy').value : '';
+                const underlying = document.getElementById('add-underlying') ? document.getElementById('add-underlying').value : '';
+                STATE.population.push({id:'RES-'+String(STATE.population.length+1).padStart(3,'0'),name:name,area:area,status:'An toàn',illness:illness,allergy:allergy,underlying:underlying,contact:contact});
+                renderPopulation();
+                addAutoLog('Population',`Thêm cư dân mới: ${name}`);
+            } else if (currentAddType === 'donation') {
+                const donor = document.getElementById('add-donor-name').value || 'Ẩn danh';
+                const amount = parseInt(document.getElementById('add-amount').value) || 0;
+                const desc = document.getElementById('add-desc').value || '';
+                if (amount > 0) {
+                    STATE.donations.contributions.unshift({name:donor,amount:amount,time:new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})});
+                    STATE.donations.transactions.unshift({time:new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}),type:'Nhận',amount:amount,desc:`Từ ${donor} - ${desc}`});
+                    STATE.donations.balance += amount;
+                    renderDonations();
+                    addAutoLog('Donations',`Ghi nhận đóng góp ${amount.toLocaleString('vi-VN')} ₫ từ ${donor}`);
+                    showToast(`❤️ Cảm ơn đóng góp ${amount.toLocaleString('vi-VN')} ₫!`);
+                }
+            } else if (currentAddType === 'iot') {
+                const name = document.getElementById('add-iot-name').value.trim();
+                const location = document.getElementById('add-iot-location').value || 'Chưa xác định';
+                const value = document.getElementById('add-iot-value').value || '0';
+                const icon = document.getElementById('add-iot-icon').value || 'fa-microchip';
+                if (!name) return alert("Vui lòng nhập tên cảm biến!");
+                STATE.iot.push({id:'IOT-NEW-'+Math.floor(Math.random()*1000),name:name,location:location,value:value,status:'HOẠT ĐỘNG',icon:icon,last:'Vừa kết nối'});
+                renderIot();
+                addAutoLog('IoT',`Kết nối cảm biến mới: ${name}`);
+            }
+            closeAddModal();
+            saveData();
+        }
+        function closeAddModal() {
+            document.getElementById('add-modal').style.display = 'none';
+            currentAddType = null;
+        }
+        function handleSOS(index) {
+            const sos = STATE.sos[index];
+            if (confirm(`✅ XÁC NHẬN XỬ LÝ SOS: ${sos.name}?`)) {
+                STATE.sos.splice(index,1);
+                renderSOS();
+                addAutoLog('SOS',`ĐÃ XỬ LÝ thành công: ${sos.name}`);
+                showToast(`✅ SOS ${sos.name} đã được xử lý!`);
+                saveData();
+            }
+        }
+        function showSosDetail(index) {
+            const sos = STATE.sos[index];
+            const html = `<p><strong>ID:</strong> ${sos.id}</p><p><strong>Khu vực:</strong> ${sos.name}</p><p><strong>Ưu tiên:</strong> ${sos.priority==='high'?'KHẨN CẤP':'Bình thường'}</p><p><strong>Nội dung:</strong> ${sos.msg}</p><p><strong>Thời gian:</strong> ${sos.time}</p><hr style="margin:15px 0;"><button onclick="handleSOS(${index});closeSosModal()" class="btn-prime" style="width:100%;">✅ XỬ LÝ NGAY</button>`;
+            document.getElementById('sos-detail-content').innerHTML = html;
+            document.getElementById('sos-detail-modal').style.display = 'flex';
+        }
+        function closeSosModal() { document.getElementById('sos-detail-modal').style.display = 'none'; }
+        function updateQty(index, delta) {
+            STATE.inventory[index].qty += (delta * 10);
+            if(STATE.inventory[index].qty < 0) STATE.inventory[index].qty = 0;
+            renderInventory();
+            addAutoLog('Inventory',`Cập nhật số lượng ${STATE.inventory[index].name}`);
+            saveData();
+        }
+        function deleteItem(index) {
+            if(confirm("Xác nhận xóa mặt hàng này khỏi kho?")) {
+                const name = STATE.inventory[index].name;
+                STATE.inventory.splice(index,1);
+                renderInventory();
+                addAutoLog('Inventory',`Xóa mặt hàng: ${name}`);
+                saveData();
+            }
+        }
+        function dispatchVehicle(index) {
+            const vehicle = STATE.vehicles[index];
+            const destination = prompt(`🚀 ĐIỀU PHỐI ${vehicle.name}\nNhập điểm đến:`, "Quảng Trị");
+            if (!destination) return;
+            vehicle.status = 'Đang di chuyển';
+            vehicle.lat += (Math.random()*0.03-0.015);
+            vehicle.lng += (Math.random()*0.03-0.015);
+            renderTransport();
+            updateTransportMarkers();
+            addAutoLog('Transport',`ĐÃ ĐIỀU PHỐI ${vehicle.name} → ${destination}`);
+            showToast(`🚀 Đã điều phối ${vehicle.name} đến ${destination}`);
+            saveData();
+        }
+        function completeVehicle(index) {
+            const v = STATE.vehicles[index];
+            v.status = 'Hoàn thành';
+            v.completed = true;
+            renderTransport();
+            updateTransportMarkers();
+            addAutoLog('Transport',`HOÀN THÀNH nhiệm vụ của ${v.name}`);
+            showToast(`✅ ${v.name} đã hoàn thành nhiệm vụ!`);
+            saveData();
+        }
+        function handleEvacuate(id) {
+            const zone = STATE.riskZones.find(z => z.id === id);
+            if (zone) {
+                zone.completed = true;
+                renderRisk();
+                addAutoLog('Risk',`ĐÃ SƠ TÁN hoàn tất: ${zone.area}`);
+                showToast(`✅ Khu vực ${zone.area} đã sơ tán thành công!`);
+                saveData();
+            }
+        }
+        function editProfileFull() {
+            const html = `
+                <div class="form-group"><label>Tên đầy đủ</label><input id="edit-name" class="form-control" value="${STATE.profile.name}"></div>
+                <div class="form-group"><label>Chức danh</label><input id="edit-title" class="form-control" value="${STATE.profile.title}"></div>
+            `;
+            currentEditTarget = 'profile';
+            document.getElementById('modal-title').innerHTML = 'Chỉnh sửa hồ sơ chuyên gia';
+            document.getElementById('modal-body').innerHTML = html;
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+        function changeAvatar() {
+            const url = prompt("Nhập URL ảnh đại diện mới:");
+            if (url) STATE.profile.avatar = url;
+            renderUserProfile();
+            saveData();
+        }
+        function addSkillPrompt() {
+            const skill = prompt("Nhập kỹ năng mới:");
+            if (skill && skill.trim()) {
+                STATE.profile.skills.push(skill.trim());
+                renderUserProfile();
+                addAutoLog('Profile',`Thêm kỹ năng: ${skill}`);
+                saveData();
+            }
+        }
+        function removeSkill(index) {
+            if (confirm("Xóa kỹ năng này?")) {
+                const removed = STATE.profile.skills.splice(index,1)[0];
+                renderUserProfile();
+                addAutoLog('Profile',`Xóa kỹ năng: ${removed}`);
+                saveData();
+            }
+        }
+        function saveModalEdit() {
+            if (currentEditTarget === 'profile') {
+                STATE.profile.name = document.getElementById('edit-name').value || STATE.profile.name;
+                STATE.profile.title = document.getElementById('edit-title').value || STATE.profile.title;
+                renderUserProfile();
+            } else if (currentEditTarget && currentEditTarget.type === 'resident') {
+                const idx = currentEditTarget.index;
+                STATE.population[idx].name = document.getElementById('edit-res-name').value;
+                STATE.population[idx].area = document.getElementById('edit-res-area').value;
+                STATE.population[idx].contact = document.getElementById('edit-res-contact').value;
+                if (document.getElementById('edit-res-illness')) STATE.population[idx].illness = document.getElementById('edit-res-illness').value;
+                if (document.getElementById('edit-res-allergy')) STATE.population[idx].allergy = document.getElementById('edit-res-allergy').value;
+                if (document.getElementById('edit-res-underlying')) STATE.population[idx].underlying = document.getElementById('edit-res-underlying').value;
+                renderPopulation();
+            } else if (currentEditTarget && currentEditTarget.type === 'volunteer') {
+                const idx = currentEditTarget.index;
+                STATE.volunteers[idx].name = document.getElementById('edit-vol-name').value;
+                STATE.volunteers[idx].skill = document.getElementById('edit-vol-skill').value;
+                STATE.volunteers[idx].age = parseInt(document.getElementById('edit-vol-age').value) || 30;
+                STATE.volunteers[idx].gender = document.getElementById('edit-vol-gender').value;
+                STATE.volunteers[idx].availability = document.getElementById('edit-vol-availability').value;
+                STATE.volunteers[idx].assignedTask = document.getElementById('edit-vol-task').value;
+                STATE.volunteers[idx].experience = parseInt(document.getElementById('edit-vol-exp').value) || 0;
+                STATE.volunteers[idx].contact = document.getElementById('edit-vol-contact').value;
+                renderVolunteers();
+            }
+            closeModal();
+            addAutoLog('Profile','Đã lưu chỉnh sửa qua modal');
+            saveData();
+        }
+        function closeModal() {
+            document.getElementById('edit-modal').style.display = 'none';
+            currentEditTarget = null;
+        }
+        function editResident(index) {
+            const item = STATE.population[index];
+            const html = `
+                <div class="form-group"><label>Họ tên</label><input id="edit-res-name" class="form-control" value="${item.name}"></div>
+                <div class="form-group"><label>Khu vực</label><input id="edit-res-area" class="form-control" value="${item.area}"></div>
+                <div class="form-group"><label>Bệnh tật</label><input id="edit-res-illness" class="form-control" value="${item.illness || ''}"></div>
+                <div class="form-group"><label>Dị ứng</label><input id="edit-res-allergy" class="form-control" value="${item.allergy || ''}"></div>
+                <div class="form-group"><label>Bệnh nền</label><input id="edit-res-underlying" class="form-control" value="${item.underlying || ''}"></div>
+                <div class="form-group"><label>Liên hệ</label><input id="edit-res-contact" class="form-control" value="${item.contact}"></div>
+            `;
+            currentEditTarget = {type:'resident',index};
+            document.getElementById('modal-title').innerHTML = 'Chỉnh sửa cư dân';
+            document.getElementById('modal-body').innerHTML = html;
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+        function deleteResident(index) {
+            if (confirm("Xóa cư dân này?")) {
+                const name = STATE.population[index].name;
+                STATE.population.splice(index,1);
+                renderPopulation();
+                addAutoLog('Population',`Xóa cư dân: ${name}`);
+                saveData();
+            }
+        }
+        function editVolunteer(index) {
+            const v = STATE.volunteers[index];
+            const html = `
+                <div class="form-group"><label>Họ tên</label><input id="edit-vol-name" class="form-control" value="${v.name}"></div>
+                <div class="form-group"><label>Kỹ năng</label><input id="edit-vol-skill" class="form-control" value="${v.skill}"></div>
+                <div class="form-group"><label>Tuổi</label><input id="edit-vol-age" type="number" class="form-control" value="${v.age}"></div>
+                <div class="form-group"><label>Giới tính</label><select id="edit-vol-gender" class="form-control"><option value="Nam" ${v.gender==='Nam'?'selected':''}>Nam</option><option value="Nữ" ${v.gender==='Nữ'?'selected':''}>Nữ</option></select></div>
+                <div class="form-group"><label>Sẵn sàng</label><input id="edit-vol-availability" class="form-control" value="${v.availability}"></div>
+                <div class="form-group"><label>Nhiệm vụ hiện tại</label><input id="edit-vol-task" class="form-control" value="${v.assignedTask}"></div>
+                <div class="form-group"><label>Kinh nghiệm (năm)</label><input id="edit-vol-exp" type="number" class="form-control" value="${v.experience}"></div>
+                <div class="form-group"><label>Liên hệ</label><input id="edit-vol-contact" class="form-control" value="${v.contact}"></div>
+            `;
+            currentEditTarget = {type:'volunteer',index};
+            document.getElementById('modal-title').innerHTML = 'Chỉnh sửa tình nguyện viên';
+            document.getElementById('modal-body').innerHTML = html;
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+        function deleteVolunteer(index) {
+            if (confirm("Xóa tình nguyện viên này?")) {
+                const name = STATE.volunteers[index].name;
+                STATE.volunteers.splice(index,1);
+                renderVolunteers();
+                addAutoLog('Volunteers',`Xóa TNV: ${name}`);
+                saveData();
+            }
+        }
+        function showAddResidentModal() {
+            currentAddType = 'resident';
+            document.getElementById('add-modal-title').innerHTML = 'Thêm cư dân mới';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label>Họ và tên</label><input id="add-name" class="form-control"></div>
+                <div class="form-group"><label>Khu vực</label><input id="add-area" class="form-control"></div>
+                <div class="form-group"><label>Bệnh tật</label><input id="add-illness" class="form-control" placeholder="Tiểu đường, cao huyết áp..."></div>
+                <div class="form-group"><label>Dị ứng</label><input id="add-allergy" class="form-control" placeholder="Penicillin, hải sản..."></div>
+                <div class="form-group"><label>Bệnh nền</label><input id="add-underlying" class="form-control" placeholder="Hen suyễn, tim mạch..."></div>
+                <div class="form-group"><label>Liên hệ</label><input id="add-contact" class="form-control"></div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+        function addLogPrompt() {
+            const desc = prompt("Nhập mô tả log:");
+            if (!desc) return;
+            const type = prompt("Nhập loại (SOS / Inventory / Transport / Orders / Volunteers / Donations / Partners / IoT / Other):","Other");
+            STATE.logs.unshift({
+                id: 'LOG-' + String(STATE.logs.length + 1).padStart(3, '0'),
+                time: new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}),
+                type: type,
+                desc: desc,
+                user: currentUser ? currentUser.name : STATE.profile.name
+            });
+            renderLogs();
+            saveData();
+        }
+        function toggleChat() {
+            const modal = document.getElementById('chat-modal');
+            modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+            if (modal.style.display === 'flex') renderChatMessages();
+        }
+        function renderChatMessages() {
+            const body = document.getElementById('chat-body');
+            body.innerHTML = STATE.chatHistory.slice(1).map(msg => `<div class="chat-message ${msg.role==='user'?'chat-user':'chat-ai'}">${msg.content}</div>`).join('');
+            body.scrollTop = body.scrollHeight;
+        }
+        // === PHẦN API ĐÃ BỎ HOÀN TOÀN - CHỈ DÙNG MÔ PHỎNG ===
+        function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            STATE.chatHistory.push({role:"user",content:text});
+            renderChatMessages();
+            input.value = '';
+            showToast(`🔄 Đang xử lý với ${currentAI.toUpperCase()} (demo)...`);
+            setTimeout(() => {
+                let aiReply = "";
+                if (currentAI === 'grok') {
+                    aiReply = "Grok (xAI) trả lời: Hệ thống VisionCore đang hoạt động ổn định. Ưu tiên sơ tán khu vực Thôn Trung và theo dõi mực nước sông thời gian thực.";
+                } else if (currentAI === 'gemini') {
+                    aiReply = "Gemini 1.5 trả lời: Trong khu vực ngập lụt, cần ưu tiên theo dõi bệnh nền của người dân để phân bổ thuốc men phù hợp.";
+                } else if (currentAI === 'gpt') {
+                    aiReply = "ChatGPT-4o trả lời: Nên ghi nhận chi tiết dị ứng và bệnh nền của từng cư dân để tránh rủi ro khi cấp cứu.";
+                }
+                STATE.chatHistory.push({role:"assistant",content:aiReply});
+                renderChatMessages();
+            }, 1200);
+        }
+        function showNotifications() {
+            const list = document.getElementById('notif-list');
+            list.innerHTML = STATE.notifications.map(n => `
+                <div style="padding:12px;background:rgba(255,255,255,0.05);border-radius:12px;margin-bottom:8px;">
+                    <small style="color:var(--text-p);">${n.time}</small>
+                    <p>${n.msg}</p>
+                </div>
+            `).join('');
+            document.getElementById('notif-modal').style.display = 'flex';
+        }
+        function closeNotifModal() { document.getElementById('notif-modal').style.display = 'none'; }
+        function simulateDisaster() {
+            STATE.riskZones.push({id:Date.now(),area:'Khu vực mới bị ngập lụt - Quảng Trị',danger:'NGUY HIỂM CAO',level:92,time:'Vừa xảy ra',population:890,healthRisk:'Nguy cơ cao với người tiểu đường và hen suyễn',vulnerable:'Người già và trẻ em',completed:false});
+            STATE.sos.unshift({id:'SOS-NEW-'+Math.floor(Math.random()*100),name:'Khu dân cư Quảng Trị',priority:'high',msg:'Ngập lụt nghiêm trọng, cần hỗ trợ khẩn cấp!',time:'Vừa xong'});
+            renderRisk();
+            renderSOS();
+            addAutoLog('System','THIÊN TAI MỚI được mô phỏng tại Quảng Trị');
+            showToast('🔥 Thiên tai mô phỏng thành công!');
+            saveData();
+        }
+        function searchGlobal(value) {
+            if (!value) return;
+            alert(`🔍 Kết quả tìm kiếm cho: "${value}"\n(Trong phiên bản thực tế sẽ lọc dữ liệu thực)`);
+        }
+        function addNewSOS() {
+            const name = document.getElementById('sos-input-name').value || 'Khu vực chưa xác định';
+            const priority = document.getElementById('sos-input-priority').value;
+            const msg = document.getElementById('sos-input-msg').value || 'Cần hỗ trợ khẩn cấp';
+            STATE.sos.unshift({id:'SOS-NEW-'+Math.floor(Math.random()*100),name:name,priority:priority,msg:msg,time:'Vừa xong'});
+            renderSOS();
+            showToast('🚨 Lệnh cứu trợ đã được phát!');
+            saveData();
+        }
+        function renderIot() {
+            const container = document.getElementById('iot-render-grid');
+            container.innerHTML = STATE.iot.map(item => `
+                <div class="v-card">
+                    <div class="v-icon-box"><i class="fas ${item.icon}"></i></div>
+                    <h4 style="margin-bottom:8px;">${item.name}</h4>
+                    <p style="color:var(--text-p);margin-bottom:12px;">${item.location}</p>
+                    <div style="display:flex;justify-content:center;margin-bottom:12px;"><span class="status-dot ${item.status.includes('CẢNH')||item.status.includes('LỚN')?'bg-busy':'bg-online'}"></span><span style="font-weight:700;color:var(--accent);">${item.status}</span></div>
+                    <div style="font-family:var(--font-mono);font-size:2rem;color:var(--accent);margin-bottom:8px;">${item.value}</div>
+                    <small style="color:var(--text-p);">Cập nhật: ${item.last}</small>
+                    <button onclick="toggleIot('${item.id}')" class="btn-prime" style="margin-top:20px;width:100%;">📡 Cập nhật dữ liệu IoT live</button>
+                </div>
+            `).join('');
+        }
+        function toggleIot(id) {
+            const sensor = STATE.iot.find(s => s.id === id);
+            if (sensor) {
+                if (sensor.value.includes('m')) sensor.value = (parseFloat(sensor.value) + (Math.random()*0.5 + 0.1)).toFixed(2) + ' m';
+                else if (sensor.value.includes('%')) sensor.value = '99%';
+                else if (sensor.value.includes('mm')) sensor.value = (parseInt(sensor.value) + Math.floor(Math.random()*30) + 10) + ' mm/h';
+                else sensor.value = 'Live HD';
+                sensor.last = 'Vừa xong';
+                renderIot();
+                addAutoLog('IoT', `Cập nhật live cảm biến ${id} - ${sensor.name}`);
+                showToast(`📡 Dữ liệu IoT của ${sensor.name} đã được cập nhật thời gian thực!`);
+                saveData();
+            }
+        }
+        function addNewIotSensor() {
+            currentAddType = 'iot';
+            document.getElementById('add-modal-title').innerHTML = 'Kết nối cảm biến IoT mới';
+            document.getElementById('add-modal-body').innerHTML = `
+                <div class="form-group"><label>Tên cảm biến</label><input id="add-iot-name" class="form-control" placeholder="Cảm biến mực nước mới"></div>
+                <div class="form-group"><label>Vị trí lắp đặt</label><input id="add-iot-location" class="form-control" placeholder="Xã Hải Lệ"></div>
+                <div class="form-group"><label>Giá trị khởi tạo</label><input id="add-iot-value" class="form-control" placeholder="2.5 m"></div>
+                <div class="form-group"><label>Biểu tượng</label>
+                    <select id="add-iot-icon" class="form-control">
+                        <option value="fa-water">Nước (mực nước)</option>
+                        <option value="fa-cloud-showers-heavy">Mưa</option>
+                        <option value="fa-tint">Độ ẩm</option>
+                        <option value="fa-video">Camera</option>
+                        <option value="fa-wind">Sóng thần</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
